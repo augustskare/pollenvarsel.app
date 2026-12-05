@@ -2,9 +2,9 @@ import type { LoaderFunction, LinksFunction } from "remix";
 import { useRouteData } from "remix";
 import { Link } from "react-router-dom";
 
-import { withRequiredUser, withSession } from "../session";
-import { decrypt } from "../crypto";
-import { forecast } from "../forecast";
+import type { Region, RegionPreview } from "../naaf";
+import { fetchForecast, findRegion, NOT_AVAILABLE, preview } from "../naaf";
+import { USER_REGION } from "../config";
 
 import { Layout } from "../components/layout";
 import { Distribution } from "../components/distribution";
@@ -15,13 +15,13 @@ export let links: LinksFunction = () => {
   return [{ rel: "stylesheet", href: styles }];
 };
 
-export let loader: LoaderFunction = async ({ request }) => {
-  return withSession(request, (session) => {
-    return withRequiredUser(session, async (user) => {
-      const region = user.region || undefined;
-      return (await forecast(decrypt(user.apiKey))).index(region);
-    });
-  });
+export let loader: LoaderFunction = async () => {
+  const regions = await fetchForecast();
+  const featured = findRegion(regions, USER_REGION);
+  return {
+    featured,
+    regions: regions.filter((region) => region !== featured).map(preview),
+  };
 };
 
 export default function Index() {
@@ -29,7 +29,6 @@ export default function Index() {
 
   return (
     <Layout>
-      <Link to="profil">Profil</Link>
       {data.featured && (
         <section className="section">
           <h2 className="heading">Din plassering</h2>
@@ -38,8 +37,12 @@ export default function Index() {
             <div className="featured-inner">
               <p className="title-1">{data.featured.name}</p>
 
+              {data.featured.forecast.length === 0 && (
+                <p className="description">{NOT_AVAILABLE}</p>
+              )}
+
               <dl className="forcast">
-                {data.featured.forecast[0].pollen.map((pollen) => {
+                {(data.featured.forecast[0]?.pollen ?? []).map((pollen) => {
                   return (
                     <div key={pollen.id} className="forcast-item">
                       <Distribution large dist={pollen.distribution} />

@@ -3,9 +3,8 @@ import type { LinksFunction, LoaderFunction, MetaFunction } from "remix";
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from "@reach/tabs";
 import { useRouteData } from "remix";
 
-import { withRequiredUser, withSession } from "../session";
-import { decrypt } from "../crypto";
-import { forecast } from "../forecast";
+import type { Region } from "../naaf";
+import { fetchForecast, findRegion, NOT_AVAILABLE } from "../naaf";
 
 import { Distribution } from "../components/distribution";
 import { Layout } from "../components/layout";
@@ -24,25 +23,33 @@ export let links: LinksFunction = () => {
   return [{ rel: "stylesheet", href: styles }];
 };
 
-export let loader: LoaderFunction = async ({ request, params }) => {
-  return withSession(request, (session) => {
-    return withRequiredUser(session, async (user) => {
-      return (await forecast(decrypt(user.apiKey))).region(params.region);
-    });
-  });
+export let loader: LoaderFunction = async ({ params }) => {
+  const region = findRegion(await fetchForecast(), params.region);
+  if (!region) {
+    throw new Error(`Region "${params.region}" not found`);
+  }
+  return region;
 };
 
-export default function Region() {
+export default function RegionPage() {
   const region = useRouteData<Region>();
 
   return (
     <Layout title={region.name}>
+      {region.textForecast && (
+        <p className="content section description">{region.textForecast}</p>
+      )}
+
+      {region.forecast.length === 0 && (
+        <p className="content section description">{NOT_AVAILABLE}</p>
+      )}
+
       <Tabs className="content section">
         <TabList className="tabs">
           {region.forecast.map((forecast) => {
             return (
               <Tab key={`tab-${forecast.date}`} className="tab">
-                {forecast.date}
+                {forecast.label}
               </Tab>
             );
           })}
