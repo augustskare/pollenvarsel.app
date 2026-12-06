@@ -1,7 +1,7 @@
 import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
-import { NOT_AVAILABLE, slugify, type Region } from "./naaf.ts";
-import type { RegionSource } from "./location.ts";
+import { NOT_AVAILABLE, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
+import { routes } from "./routes.ts";
 
 const STYLE = `
   :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
@@ -34,77 +34,109 @@ function Document(handle: Handle<{ title: string; children?: RemixNode }>) {
   );
 }
 
-const SOURCE_TEXT: Record<RegionSource, (name: string) => string> = {
-  chosen: (name) => `Du har valgt ${name}.`,
-  ip: () => "Basert på omtrentlig posisjon fra IP-adressen din.",
-  default: (name) => `Fant ikke posisjonen din, så du ser ${name}.`,
-};
-
 export function ForecastPage(
-  handle: Handle<{ region: Region; source: RegionSource; regions: { id: string; name: string }[] }>
+  handle: Handle<{
+    region: Region;
+    today: Day | undefined;
+    regions: { id: string; name: string }[];
+    noPollenChosen: boolean;
+  }>
 ) {
   return () => {
-    const { region, source, regions } = handle.props;
-    const selected = source === "chosen" ? region.slug : "auto";
+    const { region, today, regions, noPollenChosen } = handle.props;
 
     return (
-      <Document title={`Pollenvarsel for ${region.name}`}>
+      <Document title="Pollenvarsel">
         <main>
-          <h1>Pollenvarsel for {region.name}</h1>
-          <p class="muted">{SOURCE_TEXT[source](region.name)}</p>
+          <h1>Pollenvarsel</h1>
 
-          <form method="get" action="/">
+          {today ? (
+            <section>
+              <h2>
+                I dag i {region.name} <span class="muted">({formatDate(today.date)})</span>
+              </h2>
+              {noPollenChosen ? (
+                <p>
+                  Du har ikke valgt noen pollentyper. <a href={routes.settings.href()}>Velg pollentyper</a>.
+                </p>
+              ) : (
+                <>
+                  <p>{today.description}</p>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Spredning</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {today.pollen.map((pollen) => (
+                        <tr key={pollen.id}>
+                          <td>{pollen.name}</td>
+                          <td>{pollen.description}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+            </section>
+          ) : (
+            <p>{NOT_AVAILABLE}</p>
+          )}
+
+          <form method="post" action={routes.saveRegion.href()}>
             <label>
               Område{" "}
               <select name="region">
-                <option value="auto" selected={selected === "auto"}>
-                  Automatisk
-                </option>
-                {regions.map((r) => {
-                  const slug = slugify(r.name);
-                  return (
-                    <option key={slug} value={slug} selected={selected === slug}>
-                      {r.name}
-                    </option>
-                  );
-                })}
+                {regions.map((r) => (
+                  <option key={r.id} value={r.id} selected={r.id === region.id}>
+                    {r.name}
+                  </option>
+                ))}
               </select>
             </label>{" "}
-            <button type="submit">Vis</button>
+            <button type="submit">Lagre</button>
           </form>
 
-          {region.textForecast ? <p>{region.textForecast}</p> : null}
-
-          {region.forecast.length === 0 ? <p>{NOT_AVAILABLE}</p> : null}
-
-          {region.forecast.map((day) => (
-            <section key={day.date}>
-              <h2>
-                {day.label} <span class="muted">({formatDate(day.date)})</span>
-              </h2>
-              <p>{day.description}</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Type</th>
-                    <th>Spredning</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {day.pollen.map((pollen) => (
-                    <tr key={pollen.id}>
-                      <td>{pollen.name}</td>
-                      <td>{pollen.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          ))}
+          <p>
+            <a href={routes.settings.href()}>Innstillinger</a>
+          </p>
         </main>
       </Document>
     );
   };
+}
+
+export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
+  return () => (
+    <Document title="Innstillinger – Pollenvarsel">
+      <main>
+        <h1>Innstillinger</h1>
+        <form method="post" action={routes.saveSettings.href()}>
+          <fieldset>
+            <legend>Pollentyper du vil se</legend>
+            {POLLEN_TYPES.map((type) => (
+              <div key={type.id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="pollen"
+                    value={type.id}
+                    checked={handle.props.pollen.includes(type.id)}
+                  />{" "}
+                  {type.name}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+          <p>
+            <button type="submit">Lagre</button> <a href={routes.home.href()}>Tilbake</a>
+          </p>
+        </form>
+      </main>
+    </Document>
+  );
 }
 
 export function ErrorPage() {

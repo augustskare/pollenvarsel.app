@@ -14,6 +14,7 @@ import {
   parseForecastPage,
   preview,
   REGIONS,
+  todayIn,
 } from "../app/naaf.ts";
 // @ts-ignore: plain JS module
 import { createMockServer, loadData, loadTemplate, renderPage, shiftDates } from "../mock/server.mjs";
@@ -121,6 +122,13 @@ describe("parsing the page", () => {
 
     assert.equal(findRegion(regions, "finnmark")!.forecast[0].description, "Ingen spredning av pollen.");
     assert.equal(findRegion(regions, "sentrale-fjellstrok-i-sor-norge")!.id, "sentraleFjellstrokISorNorge");
+  });
+
+  test("today's forecast is the day dated today in Oslo", async () => {
+    const oslo = findRegion(await fetchForecast(base), "ostlandetMedOslo")!;
+    assert.equal(todayIn(oslo)?.label, "I dag");
+    const nextWeek = new Date(Date.now() + 7 * 86_400_000);
+    assert.equal(todayIn(oslo, nextWeek), undefined);
   });
 
   test("off season: regions without days", async () => {

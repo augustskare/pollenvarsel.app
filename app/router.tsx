@@ -1,14 +1,13 @@
 import { render } from "remix/middleware/render";
+import { redirect } from "remix/response/redirect";
 import { createRouter } from "remix/router";
 
-import { findRegion, REGIONS } from "./naaf.ts";
+import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
-import { ForecastPage, ErrorPage } from "./page.tsx";
+import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
+import { parsePollen, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
-
-const COOKIE = "region";
-const ONE_YEAR = 60 * 60 * 24 * 365;
 
 /** Cloudflare's request.cf, the parts we use. */
 export interface RequestGeo {
@@ -17,52 +16,75 @@ export interface RequestGeo {
   longitude?: string;
 }
 
+const NO_STORE = { "Cache-Control": "private, no-store" };
+
 export function createApp(env: Env) {
   const router = createRouter({ middleware: [render()] });
 
   router.get(routes.home, async (context) => {
-    const { url, request } = context;
-    const headers = new Headers({ "Cache-Control": "private, no-store" });
-
-    // ?region=<slug> chooses a region and remembers it; ?region=auto forgets it.
-    const param = url.searchParams.get("region");
-    let chosen = cookieValue(request.headers.get("Cookie"), COOKIE);
-    if (param === "auto") {
-      chosen = null;
-      headers.append("Set-Cookie", `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`);
-    } else if (param && findRegionId(param)) {
-      chosen = param;
-      headers.append(
-        "Set-Cookie",
-        `${COOKIE}=${encodeURIComponent(param)}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`
-      );
-    }
-
+    const { request } = context;
+    const settings = readSettings(request.headers.get("Cookie"));
     const resolved = resolveRegion({
-      chosen,
+      chosen: settings.region,
       ip: (request.cf as RequestGeo | undefined) ?? null,
     });
 
     try {
       const regions = await getForecast(env);
       const region = findRegion(regions, resolved.id)!;
+      const today = todayIn(region);
+      const pollen = today?.pollen.filter((p) => settings.pollen.includes(p.id)) ?? [];
+
       return context.render(
-        <ForecastPage region={region} source={resolved.source} regions={REGIONS} />,
-        { headers }
+        <ForecastPage
+          region={region}
+          today={today && { ...today, pollen, description: describe(pollen) }}
+          regions={REGIONS}
+          noPollenChosen={settings.pollen.length === 0}
+        />,
+        { headers: NO_STORE }
       );
     } catch (error) {
       console.error(error);
-      return context.render(<ErrorPage />, { status: 502, headers });
+      return context.render(<ErrorPage />, { status: 502, headers: NO_STORE });
     }
+  });
+
+  // The location picker posts here. The chosen region is kept in the cookie.
+  router.post(routes.saveRegion, async ({ request }) => {
+    const form = await readForm(request);
+    if (!form) return new Response("Bad request", { status: 400 });
+    const region = findRegionId(String(form.get("region") ?? ""));
+    const settings = readSettings(request.headers.get("Cookie"));
+    const response = redirect(routes.home.href(), 303);
+    if (region) response.headers.append("Set-Cookie", settingsCookie({ ...settings, region }));
+    return response;
+  });
+
+  router.get(routes.settings, (context) => {
+    const settings = readSettings(context.request.headers.get("Cookie"));
+    return context.render(<SettingsPage pollen={settings.pollen} />, { headers: NO_STORE });
+  });
+
+  router.post(routes.saveSettings, async ({ request }) => {
+    const form = await readForm(request);
+    if (!form) return new Response("Bad request", { status: 400 });
+    const settings = readSettings(request.headers.get("Cookie"));
+    const response = redirect(routes.home.href(), 303);
+    response.headers.append(
+      "Set-Cookie",
+      settingsCookie({ ...settings, pollen: parsePollen(form.getAll("pollen")) })
+    );
+    return response;
   });
 
   return router;
 }
 
-function cookieValue(header: string | null, name: string): string | null {
-  for (const part of header?.split(";") ?? []) {
-    const [key, ...value] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(value.join("=")) || null;
+async function readForm(request: Request): Promise<FormData | undefined> {
+  try {
+    return await request.formData();
+  } catch {
+    return undefined;
   }
-  return null;
 }
