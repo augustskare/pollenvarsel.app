@@ -1,5 +1,8 @@
-import { get, route } from "remix/routes";
+import { get, post, route } from "remix/routes";
 
 export const routes = route({
   home: get("/"),
+  saveRegion: post("/"),
+  settings: get("/innstillinger"),
+  saveSettings: post("/innstillinger"),
 });

@@ -215,6 +215,12 @@ export function preview(region: Region): RegionPreview {
   };
 }
 
+/** The region's forecast for today in Oslo, if NAAF has one. */
+export function todayIn(region: Region, now = new Date()): Day | undefined {
+  const today = osloDate(now);
+  return region.forecast.find((day) => day.date === today);
+}
+
 export function findRegion(regions: Region[], slugOrId: string): Region | undefined {
   return regions.find((r) => r.slug === slugOrId || r.id === slugOrId);
 }
@@ -257,7 +263,7 @@ function dayLabel(date: string, today: string): string {
 }
 
 /** "Beskjeden spredning fra or og hassel, moderat spredning fra salix." */
-function describe(pollen: Pollen[]): string {
+export function describe(pollen: Pollen[]): string {
   const byLevel = new Map<number, string[]>();
   for (const p of pollen) {
     if (!p.distribution) continue;

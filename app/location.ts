@@ -1,6 +1,6 @@
 // Picks the forecast region for a visitor.
 //
-// Order: a region chosen on the page (saved in a cookie), then Cloudflare's
+// Order: a region chosen on the page (saved in the settings cookie), then Cloudflare's
 // IP-based location, then DEFAULT_REGION.
 
 import { REGIONS, slugify } from "./naaf.ts";
