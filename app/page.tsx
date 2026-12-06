@@ -11,31 +11,6 @@ const STYLE = `
   .muted { opacity: 0.75; }
 `;
 
-// Without JavaScript the button stays hidden and the form still works.
-const GEOLOCATION_SCRIPT = `
-  const button = document.getElementById("geo");
-  if (button && "geolocation" in navigator) {
-    button.hidden = false;
-    button.addEventListener("click", () => {
-      button.disabled = true;
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const url = new URL(location.href);
-          url.searchParams.set("region", "auto");
-          url.searchParams.set("lat", position.coords.latitude.toFixed(2));
-          url.searchParams.set("lon", position.coords.longitude.toFixed(2));
-          location.href = url.toString();
-        },
-        () => {
-          button.disabled = false;
-          button.textContent = "Fikk ikke tilgang til posisjonen";
-        },
-        { timeout: 10000, maximumAge: 600000 }
-      );
-    });
-  }
-`;
-
 function Document(handle: Handle<{ title: string; children?: RemixNode }>) {
   return () => (
     <html lang="nb">
@@ -61,7 +36,6 @@ function Document(handle: Handle<{ title: string; children?: RemixNode }>) {
 
 const SOURCE_TEXT: Record<RegionSource, (name: string) => string> = {
   chosen: (name) => `Du har valgt ${name}.`,
-  browser: () => "Basert på posisjonen fra nettleseren din.",
   ip: () => "Basert på omtrentlig posisjon fra IP-adressen din.",
   default: (name) => `Fant ikke posisjonen din, så du ser ${name}.`,
 };
@@ -96,10 +70,7 @@ export function ForecastPage(
                 })}
               </select>
             </label>{" "}
-            <button type="submit">Vis</button>{" "}
-            <button type="button" id="geo" hidden>
-              Bruk posisjonen min
-            </button>
+            <button type="submit">Vis</button>
           </form>
 
           {region.textForecast ? <p>{region.textForecast}</p> : null}
@@ -131,7 +102,6 @@ export function ForecastPage(
             </section>
           ))}
         </main>
-        <script innerHTML={unsafeHTML(GEOLOCATION_SCRIPT)} />
       </Document>
     );
   };

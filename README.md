@@ -8,7 +8,7 @@ Built with [Remix 3](https://remix.run) and runs on Cloudflare Workers.
 
 ## How it works
 
-- **Location**: the region is picked in this order: one you chose on the page (kept in a cookie), your browser's position if you click "Bruk posisjonen min", Cloudflare's IP-based location, then Østlandet med Oslo. See `app/location.ts`.
+- **Location**: the region is picked in this order: one you chose on the page (kept in a cookie), Cloudflare's IP-based location (`request.cf`), then Østlandet med Oslo. See `app/location.ts`.
 - **Data**: NAAF's forecast page, [pollenvarsel.naaf.no/charts/forecast](https://pollenvarsel.naaf.no/charts/forecast), is a Next.js page with the forecast embedded as JSON in `<script id="__NEXT_DATA__">`. `app/naaf.ts` scrapes that page and is the only code that knows NAAF's shape.
 - **Mock**: for now the app only reads mock data. `mock/page.mjs` returns the same HTML page NAAF serves, with made-up forecasts. The Worker answers it in-process, so a deployed Worker needs nothing else. Using NAAF's real page is planned for later, after asking NAAF.
 
@@ -29,6 +29,6 @@ Settings live in `wrangler.jsonc` under `vars`:
 - `POLLEN_BASE_URL`: `mock` (default) uses the in-Worker mock. A base URL fetches the page from there instead, for example `http://localhost:4000` for the Node mock (`npm run mock`), or later `https://pollenvarsel.naaf.no`.
 - `MOCK_SCENARIO`: `in-season` (default) or `off-season`. The Node mock also has `error` and `slow`, and takes `?scenario=` in the URL.
 
-Try a location without moving: `/?region=auto&lat=60.39&lon=5.32` (Bergen), or pick a region: `/?region=troms`.
+Pick a region with `/?region=troms`, and go back to automatic with `/?region=auto`. Local dev has no IP location, so it falls back to Østlandet med Oslo.
 
 To make the mock match NAAF's page exactly, save a copy of the real page as `mock/recordings/forecast.html`; see `mock/recordings/README.md`.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findRegionId, parseCoordinates, regionAt, resolveRegion } from "../app/location.ts";
+import { findRegionId, regionAt, resolveRegion } from "../app/location.ts";
 
 test("places map to their NAAF region", () => {
   const cases: [string, number, number, string][] = [
@@ -28,12 +28,10 @@ test("far from Norway gives no region", () => {
   assert.equal(regionAt({ latitude: 52.52, longitude: 13.4 }), undefined); // Berlin
 });
 
-test("a chosen region wins, then the browser, then the IP, then the default", () => {
-  const bergen = { latitude: 60.39, longitude: 5.32 };
+test("a chosen region wins, then the IP, then the default", () => {
   const ip = { latitude: "63.43", longitude: "10.40", country: "NO" }; // Trondheim
 
-  assert.deepEqual(resolveRegion({ chosen: "troms", browser: bergen, ip }), { id: "troms", source: "chosen" });
-  assert.deepEqual(resolveRegion({ browser: bergen, ip }), { id: "hordaland", source: "browser" });
+  assert.deepEqual(resolveRegion({ chosen: "troms", ip }), { id: "troms", source: "chosen" });
   assert.deepEqual(resolveRegion({ ip }), { id: "trondelag", source: "ip" });
   assert.deepEqual(resolveRegion({}), { id: "ostlandetMedOslo", source: "default" });
 });
@@ -52,11 +50,4 @@ test("regions are found by id or slug", () => {
   assert.equal(findRegionId("moreOgRomsdal"), "moreOgRomsdal");
   assert.equal(findRegionId("sentrale-fjellstrok-i-sor-norge"), "sentraleFjellstrokISorNorge");
   assert.equal(findRegionId(""), undefined);
-});
-
-test("coordinates from the query are checked", () => {
-  assert.deepEqual(parseCoordinates("60.39", "5.32"), { latitude: 60.39, longitude: 5.32 });
-  assert.equal(parseCoordinates("abc", "5"), null);
-  assert.equal(parseCoordinates("91", "5"), null);
-  assert.equal(parseCoordinates(null, "5"), null);
 });

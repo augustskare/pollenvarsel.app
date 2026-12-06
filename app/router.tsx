@@ -2,7 +2,7 @@ import { render } from "remix/middleware/render";
 import { createRouter } from "remix/router";
 
 import { findRegion, REGIONS } from "./naaf.ts";
-import { findRegionId, parseCoordinates, resolveRegion } from "./location.ts";
+import { findRegionId, resolveRegion } from "./location.ts";
 import { ForecastPage, ErrorPage } from "./page.tsx";
 import { routes } from "./routes.ts";
 import { getForecast, type Env } from "./source.ts";
@@ -40,7 +40,6 @@ export function createApp(env: Env) {
 
     const resolved = resolveRegion({
       chosen,
-      browser: parseCoordinates(url.searchParams.get("lat"), url.searchParams.get("lon")),
       ip: (request.cf as RequestGeo | undefined) ?? null,
     });
 

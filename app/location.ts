@@ -1,14 +1,13 @@
 // Picks the forecast region for a visitor.
 //
-// Order: a region chosen on the page (saved in a cookie), then the browser's
-// position if the visitor shared it, then Cloudflare's IP-based location,
-// then DEFAULT_REGION.
+// Order: a region chosen on the page (saved in a cookie), then Cloudflare's
+// IP-based location, then DEFAULT_REGION.
 
 import { REGIONS, slugify } from "./naaf.ts";
 
 export const DEFAULT_REGION = "ostlandetMedOslo";
 
-export type RegionSource = "chosen" | "browser" | "ip" | "default";
+export type RegionSource = "chosen" | "ip" | "default";
 
 export interface Coordinates {
   latitude: number;
@@ -18,8 +17,6 @@ export interface Coordinates {
 export interface LocationInput {
   /** Region id or slug the visitor chose, from the query or the cookie. */
   chosen?: string | null;
-  /** From the browser's geolocation API, if shared. */
-  browser?: Coordinates | null;
   /** From Cloudflare's request.cf, which gives coordinates as strings. */
   ip?: { latitude?: string | number; longitude?: string | number; country?: string } | null;
 }
@@ -92,11 +89,6 @@ export function resolveRegion(input: LocationInput): ResolvedRegion {
   const chosen = findRegionId(input.chosen);
   if (chosen) return { id: chosen, source: "chosen" };
 
-  if (input.browser) {
-    const id = regionAt(input.browser);
-    if (id) return { id, source: "browser" };
-  }
-
   const ip = input.ip;
   if (ip && (ip.country === undefined || ip.country === "NO")) {
     const latitude = Number(ip.latitude);
@@ -125,15 +117,6 @@ export function findRegionId(value: string | null | undefined): string | undefin
   if (!value) return undefined;
   const slug = value.toLowerCase();
   return REGIONS.find((r) => r.id === value || slugify(r.name) === slug)?.id;
-}
-
-export function parseCoordinates(lat: string | null, lon: string | null): Coordinates | null {
-  if (lat === null || lon === null) return null;
-  const latitude = Number(lat);
-  const longitude = Number(lon);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
-  return { latitude, longitude };
 }
 
 function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
