@@ -14,7 +14,7 @@ Built with [Remix 3](https://remix.run) and runs on Cloudflare Workers.
 
 ## Develop
 
-Requires Node 22.18 or newer.
+Requires Node 24.3 or newer (Remix 3 asks for it).
 
 ```sh
 npm install

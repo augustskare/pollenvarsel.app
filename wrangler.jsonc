@@ -13,5 +13,12 @@
     "POLLEN_BASE_URL": "mock",
     "MOCK_SCENARIO": "in-season"
   },
+  // Settings for PR Previews (`wrangler preview`), which don't inherit the ones above.
+  "previews": {
+    "vars": {
+      "POLLEN_BASE_URL": "mock",
+      "MOCK_SCENARIO": "in-season"
+    }
+  },
   "observability": { "enabled": true }
 }
