@@ -1,40 +1,28 @@
 {
-  "name": "Pollenvarsel",
+  "name": "pollenvarsel",
   "description": "Daglig pollenvarsel for hele Norge",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "author": "August Skare <post@augustskare.no>",
   "private": true,
   "license": "MIT",
+  "type": "module",
   "scripts": {
-    "start": "remix run",
-    "build": "remix build",
-    "run": "remix-serve build",
-    "format": "prettier --write app"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "mock": "node mock/server.mjs",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client": "^2.25.0",
-    "@reach/tabs": "^0.15.0",
-    "@remix-run/node": "^0.17.5",
-    "@remix-run/react": "^0.17.5",
-    "@remix-run/serve": "^0.17.5",
-    "dotenv": "^10.0.0",
-    "fast-xml-parser": "^3.19.0",
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2",
-    "react-router-dom": "^6.0.0-beta.0",
-    "remix": "^0.17.5",
-    "superstruct": "^0.15.2"
+    "remix": "^3.4.0"
   },
   "devDependencies": {
-    "@remix-run/dev": "^0.17.5",
-    "@types/react": "^17.0.9",
-    "@types/react-dom": "^17.0.6",
-    "prettier": "2.3.1",
-    "prisma": "^2.25.0",
-    "typescript": "^4.3.5"
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
   },
   "engines": {
-    "node": ">=14"
-  },
-  "sideEffects": false
+    "node": ">=22.18"
+  }
 }

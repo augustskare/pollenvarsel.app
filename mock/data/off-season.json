@@ -1,0 +1,53 @@
+{
+  "forecastData": [],
+  "regionsData": [
+    {
+      "id": "ostlandetMedOslo",
+      "textForecast": ""
+    },
+    {
+      "id": "sorlandet",
+      "textForecast": ""
+    },
+    {
+      "id": "rogaland",
+      "textForecast": ""
+    },
+    {
+      "id": "hordaland",
+      "textForecast": ""
+    },
+    {
+      "id": "sognOgFjordane",
+      "textForecast": ""
+    },
+    {
+      "id": "moreOgRomsdal",
+      "textForecast": ""
+    },
+    {
+      "id": "indreOstlandet",
+      "textForecast": ""
+    },
+    {
+      "id": "sentraleFjellstrokISorNorge",
+      "textForecast": ""
+    },
+    {
+      "id": "trondelag",
+      "textForecast": ""
+    },
+    {
+      "id": "nordland",
+      "textForecast": ""
+    },
+    {
+      "id": "troms",
+      "textForecast": ""
+    },
+    {
+      "id": "finnmark",
+      "textForecast": ""
+    }
+  ]
+}

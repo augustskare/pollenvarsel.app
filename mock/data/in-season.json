@@ -1,0 +1,465 @@
+{
+  "forecastData": [
+    {
+      "date": "2027-04-20",
+      "regions": [
+        {
+          "id": "ostlandetMedOslo",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 2,
+            "bjork": 4,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sorlandet",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 2,
+            "bjork": 3,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "rogaland",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 3,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "hordaland",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sognOgFjordane",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "moreOgRomsdal",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 1,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "indreOstlandet",
+          "pollen": {
+            "hassel": 0,
+            "or": 2,
+            "salix": 2,
+            "bjork": 3,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sentraleFjellstrokISorNorge",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "trondelag",
+          "pollen": {
+            "hassel": 1,
+            "or": 2,
+            "salix": 1,
+            "bjork": 1,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "nordland",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "troms",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "finnmark",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        }
+      ]
+    },
+    {
+      "date": "2027-04-21",
+      "regions": [
+        {
+          "id": "ostlandetMedOslo",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 2,
+            "bjork": 3,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sorlandet",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 2,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "rogaland",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "hordaland",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 1,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sognOgFjordane",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 1,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "moreOgRomsdal",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "indreOstlandet",
+          "pollen": {
+            "hassel": 0,
+            "or": 2,
+            "salix": 2,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sentraleFjellstrokISorNorge",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "trondelag",
+          "pollen": {
+            "hassel": 1,
+            "or": 2,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "nordland",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "troms",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "finnmark",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        }
+      ]
+    },
+    {
+      "date": "2027-04-22",
+      "regions": [
+        {
+          "id": "ostlandetMedOslo",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 2,
+            "bjork": 3,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sorlandet",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 2,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "rogaland",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "hordaland",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 1,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sognOgFjordane",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 1,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "moreOgRomsdal",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "indreOstlandet",
+          "pollen": {
+            "hassel": 0,
+            "or": 1,
+            "salix": 2,
+            "bjork": 2,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "sentraleFjellstrokISorNorge",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "trondelag",
+          "pollen": {
+            "hassel": 1,
+            "or": 1,
+            "salix": 1,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "nordland",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "troms",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        },
+        {
+          "id": "finnmark",
+          "pollen": {
+            "hassel": 0,
+            "or": 0,
+            "salix": 0,
+            "bjork": 0,
+            "gress": 0,
+            "burot": 0
+          }
+        }
+      ]
+    }
+  ],
+  "regionsData": [
+    {
+      "id": "ostlandetMedOslo",
+      "textForecast": "Ekstrem spredning av bjørkepollen i dag. Litt mindre i morgen og overmorgen på grunn av regnbyger. Moderat spredning av salix og beskjeden spredning av or."
+    },
+    {
+      "id": "sorlandet",
+      "textForecast": "Kraftig spredning av bjørkepollen i dag, avtagende utover i perioden. Moderat spredning av salix."
+    },
+    {
+      "id": "rogaland",
+      "textForecast": "Kraftig spredning av bjørkepollen i dag. Beskjeden spredning av salix."
+    },
+    {
+      "id": "hordaland",
+      "textForecast": "Moderat spredning av bjørkepollen. Beskjeden spredning av or og salix."
+    },
+    {
+      "id": "sognOgFjordane",
+      "textForecast": "Moderat spredning av bjørkepollen i lavlandet. Beskjeden spredning av or og salix."
+    },
+    {
+      "id": "moreOgRomsdal",
+      "textForecast": "Beskjeden spredning av bjørk, or og salix."
+    },
+    {
+      "id": "indreOstlandet",
+      "textForecast": "Kraftig spredning av bjørkepollen. Moderat spredning av or og salix."
+    },
+    {
+      "id": "sentraleFjellstrokISorNorge",
+      "textForecast": "Beskjeden spredning av or og salix. Bjørkesesongen har ikke startet."
+    },
+    {
+      "id": "trondelag",
+      "textForecast": "Moderat spredning av or. Beskjeden spredning av hassel, salix og bjørk."
+    },
+    {
+      "id": "nordland",
+      "textForecast": "Beskjeden spredning av or."
+    },
+    {
+      "id": "troms",
+      "textForecast": "Ingen spredning av pollen ventes."
+    },
+    {
+      "id": "finnmark",
+      "textForecast": "Ingen spredning av pollen ventes."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pollenvarsel",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+  "vars": {
+    // "mock" answers with the mock of NAAF's page inside the Worker.
+    // Set to a base URL (http://localhost:4000 for `npm run mock`) to fetch the page instead.
+    "POLLEN_BASE_URL": "mock",
+    "MOCK_SCENARIO": "in-season"
+  },
+  "observability": { "enabled": true }
+}
