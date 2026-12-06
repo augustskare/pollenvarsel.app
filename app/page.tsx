@@ -37,6 +37,8 @@ function Document(handle: Handle<{ title: string; children?: RemixNode }>) {
 const SOURCE_TEXT: Record<RegionSource, (name: string) => string> = {
   chosen: (name) => `Du har valgt ${name}.`,
   ip: () => "Basert på omtrentlig posisjon fra IP-adressen din.",
+  relay: () =>
+    "Dette er bare en gjetning, fordi du bruker en tjeneste som skjuler posisjonen din (som iCloud Privat relé). Velg området ditt under.",
   default: (name) => `Fant ikke posisjonen din, så du ser ${name}.`,
 };
 

@@ -51,3 +51,23 @@ test("regions are found by id or slug", () => {
   assert.equal(findRegionId("sentrale-fjellstrok-i-sor-norge"), "sentraleFjellstrokISorNorge");
   assert.equal(findRegionId(""), undefined);
 });
+
+test("a visit through a privacy relay is marked as a guess", () => {
+  // Logged from an iPhone with iCloud Private Relay, Dec 2026.
+  const relay = {
+    latitude: "60.14151",
+    longitude: "11.17515",
+    country: "NO",
+    asn: 209242,
+    asOrganization: "Cloudflare London, LLC",
+  };
+  assert.deepEqual(resolveRegion({ ip: relay }), { id: "ostlandetMedOslo", source: "relay" });
+  assert.deepEqual(resolveRegion({ ip: { ...relay, asn: undefined } }), {
+    id: "ostlandetMedOslo",
+    source: "relay",
+  });
+  assert.deepEqual(resolveRegion({ ip: { ...relay, asn: 2119, asOrganization: "Telenor Norge AS" } }), {
+    id: "ostlandetMedOslo",
+    source: "ip",
+  });
+});

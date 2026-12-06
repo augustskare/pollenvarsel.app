@@ -2,12 +2,16 @@
 //
 // Order: a region chosen on the page (saved in a cookie), then Cloudflare's
 // IP-based location, then DEFAULT_REGION.
+//
+// Visits through a privacy relay (iCloud Private Relay, Cloudflare WARP) carry
+// the relay's location, which can be far from the visitor. They still get the
+// IP guess, but marked as "relay" so the page can say it's uncertain.
 
 import { REGIONS, slugify } from "./naaf.ts";
 
 export const DEFAULT_REGION = "ostlandetMedOslo";
 
-export type RegionSource = "chosen" | "ip" | "default";
+export type RegionSource = "chosen" | "ip" | "relay" | "default";
 
 export interface Coordinates {
   latitude: number;
@@ -18,7 +22,13 @@ export interface LocationInput {
   /** Region id or slug the visitor chose, from the query or the cookie. */
   chosen?: string | null;
   /** From Cloudflare's request.cf, which gives coordinates as strings. */
-  ip?: { latitude?: string | number; longitude?: string | number; country?: string } | null;
+  ip?: {
+    latitude?: string | number;
+    longitude?: string | number;
+    country?: string;
+    asn?: number;
+    asOrganization?: string;
+  } | null;
 }
 
 export interface ResolvedRegion {
@@ -95,11 +105,21 @@ export function resolveRegion(input: LocationInput): ResolvedRegion {
     const longitude = Number(ip.longitude);
     if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
       const id = regionAt({ latitude, longitude });
-      if (id) return { id, source: "ip" };
+      if (id) return { id, source: isRelay(ip) ? "relay" : "ip" };
     }
   }
 
   return { id: DEFAULT_REGION, source: "default" };
+}
+
+// Networks that iCloud Private Relay and WARP exit from.
+// 13335 and 209242: Cloudflare. 20940 and 16625: Akamai. 54113: Fastly.
+const RELAY_ASNS = new Set([13335, 209242, 20940, 16625, 54113]);
+const RELAY_ORG = /cloudflare|akamai|fastly/i;
+
+/** Whether the IP belongs to a privacy relay rather than the visitor's own network. */
+export function isRelay(ip: { asn?: number; asOrganization?: string }): boolean {
+  return (ip.asn !== undefined && RELAY_ASNS.has(ip.asn)) || RELAY_ORG.test(ip.asOrganization ?? "");
 }
 
 /** The region of the nearest known place, or undefined if outside Norway. */
