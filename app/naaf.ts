@@ -5,8 +5,8 @@
 // This module scrapes that page (or the local mock of it) and is the only
 // place in the app that knows NAAF's shape.
 //
-// Kept free of framework imports and relative imports so it can be tested
-// with plain `node --test` and moved to a new app as is.
+// Kept free of framework and runtime imports so it runs on Workers and in
+// plain `node --test`.
 
 // ---------------------------------------------------------------------------
 // NAAF's shape: what sits under props.pageProps.data in __NEXT_DATA__
@@ -98,16 +98,19 @@ const TIME_ZONE = "Europe/Oslo";
 // Fetch + parse
 
 export class NaafParseError extends Error {
-  name = "NaafParseError";
+  override name = "NaafParseError";
 }
 
-export function baseUrl(): string {
-  return process.env.POLLEN_BASE_URL || "http://localhost:4000";
-}
-
-export async function fetchForecast(base = baseUrl(), now = new Date()): Promise<Region[]> {
+/**
+ * Fetches NAAF's forecast page from `base` (NAAF or the mock) and parses it.
+ * `fetcher` defaults to the global fetch; the Worker passes the in-process mock.
+ */
+export async function fetchForecast(
+  base: string,
+  { now = new Date(), fetcher = fetch }: { now?: Date; fetcher?: typeof fetch } = {}
+): Promise<Region[]> {
   const url = new URL("/charts/forecast", base).toString();
-  const response = await fetch(url, {
+  const response = await fetcher(url, {
     headers: { "User-Agent": "pollenvarsel.app" },
   });
   if (!response.ok) {

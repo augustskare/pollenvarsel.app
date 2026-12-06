@@ -2,32 +2,33 @@
 
 ![Screenshot of pollenvarsel](misc/screenshot.png)
 
-Daily pollen forecast for Norway, using data from Norges Astma- og Allergiforbund (NAAF).
+Daily pollen forecast for Norway, using data from Norges Astma- og Allergiforbund (NAAF). One page that shows the forecast for where you are, with an option to pick another region.
 
-## Data
+Built with [Remix 3](https://remix.run) and runs on Cloudflare Workers.
 
-NAAF's forecast page, [pollenvarsel.naaf.no/charts/forecast](https://pollenvarsel.naaf.no/charts/forecast),
-is a Next.js page with the forecast embedded as JSON in `<script id="__NEXT_DATA__">`.
-`app/naaf.ts` fetches that page, pulls out the JSON and turns it into the app's own types.
-It is the only part of the app that knows NAAF's shape.
+## How it works
 
-For now the app only reads mock data. `mock/server.mjs` serves the same HTML page NAAF
-does, with made-up forecasts. Using NAAF's real page is planned for later, after asking NAAF.
-
-The user's region is hardcoded in `app/config.ts`.
+- **Location**: the region is picked in this order: one you chose on the page (kept in a cookie), your browser's position if you click "Bruk posisjonen min", Cloudflare's IP-based location, then Østlandet med Oslo. See `app/location.ts`.
+- **Data**: NAAF's forecast page, [pollenvarsel.naaf.no/charts/forecast](https://pollenvarsel.naaf.no/charts/forecast), is a Next.js page with the forecast embedded as JSON in `<script id="__NEXT_DATA__">`. `app/naaf.ts` scrapes that page and is the only code that knows NAAF's shape.
+- **Mock**: for now the app only reads mock data. `mock/page.mjs` returns the same HTML page NAAF serves, with made-up forecasts. The Worker answers it in-process, so a deployed Worker needs nothing else. Using NAAF's real page is planned for later, after asking NAAF.
 
 ## Develop
 
 Requires Node 22.18 or newer.
 
 ```sh
-npm run mock      # mock NAAF page on http://localhost:4000/charts/forecast
-npm start         # the app, reading from POLLEN_BASE_URL (default http://localhost:4000)
-npm test          # parser and mock server tests
+npm install
+npm run dev        # the Worker on http://localhost:8787
+npm test           # parser, mock and location tests
+npm run typecheck
+npm run deploy     # to Cloudflare (wrangler login first)
 ```
 
-Mock scenarios: `in-season` (default), `off-season`, `error` and `slow`. Pick one with
-`MOCK_SCENARIO=off-season npm run mock`, or add `?scenario=off-season` to the URL.
+Settings live in `wrangler.jsonc` under `vars`:
 
-To make the mock match NAAF's page exactly, save a copy of the real page as
-`mock/recordings/forecast.html`; see `mock/recordings/README.md`.
+- `POLLEN_BASE_URL`: `mock` (default) uses the in-Worker mock. A base URL fetches the page from there instead, for example `http://localhost:4000` for the Node mock (`npm run mock`), or later `https://pollenvarsel.naaf.no`.
+- `MOCK_SCENARIO`: `in-season` (default) or `off-season`. The Node mock also has `error` and `slow`, and takes `?scenario=` in the URL.
+
+Try a location without moving: `/?region=auto&lat=60.39&lon=5.32` (Bergen), or pick a region: `/?region=troms`.
+
+To make the mock match NAAF's page exactly, save a copy of the real page as `mock/recordings/forecast.html`; see `mock/recordings/README.md`.

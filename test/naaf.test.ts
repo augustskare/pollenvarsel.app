@@ -15,7 +15,6 @@ import {
   preview,
   REGIONS,
 } from "../app/naaf.ts";
-import { USER_REGION } from "../app/config.ts";
 // @ts-ignore: plain JS module
 import { createMockServer, loadData, loadTemplate, renderPage, shiftDates } from "../mock/server.mjs";
 
@@ -59,7 +58,7 @@ describe("mock server", () => {
 
   test("serves the Next.js data route too", async () => {
     const response = await fetch(`${base}/_next/data/mock/charts/forecast.json`);
-    const json = await response.json();
+    const json = (await response.json()) as any;
     assert.equal(json.pageProps.data.regionsData.length, 12);
   });
 
@@ -93,7 +92,7 @@ describe("parsing the page", () => {
       REGIONS.map((r) => r.id)
     );
 
-    const oslo = findRegion(regions, USER_REGION)!;
+    const oslo = findRegion(regions, "ostlandetMedOslo")!;
     assert.equal(oslo.name, "Østlandet med Oslo");
     assert.equal(oslo.slug, "ostlandet-med-oslo");
     assert.match(oslo.textForecast, /bjørkepollen/);
