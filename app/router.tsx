@@ -15,8 +15,6 @@ export interface RequestGeo {
   country?: string;
   latitude?: string;
   longitude?: string;
-  asn?: number;
-  asOrganization?: string;
 }
 
 export function createApp(env: Env) {
