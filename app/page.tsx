@@ -212,7 +212,6 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
                 </li>
               ))}
             </ul>
-            <p class="group-footer">Bare pollentypene du velger, vises i varselet.</p>
           </fieldset>
           <div class="group save">
             <button type="submit" class="button">
