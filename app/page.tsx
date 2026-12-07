@@ -31,8 +31,13 @@ const STYLE = `
   th, td { text-align: left; padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--separator); }
   th { font-size: 0.8125rem; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
   .muted { color: var(--muted); }
-  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--pad); padding: var(--pad) 0; background: Canvas; border-top: 1px solid var(--separator); }
-  .app-footer form { margin: 0; }
+  /* Floats over the page: no rule above, content fades out underneath it. */
+  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--pad); padding: 1.5rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, Canvas 1.5rem); font-size: 0.875rem; }
+  .app-footer form { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+  .select { position: relative; display: inline-flex; align-items: center; }
+  .select::after { content: ""; position: absolute; right: 0.125rem; width: 0.375rem; height: 0.375rem; margin-top: -0.25rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+  .select select { appearance: none; field-sizing: content; margin: 0; padding: 0.25rem 1rem 0.25rem 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .app-footer button { font: inherit; }
   .icon-link { display: inline-flex; padding: 0.25rem; color: inherit; }
   .js .save { display: none; }
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -62,6 +67,11 @@ const STYLE = `
     .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   }
   .button { display: block; width: 100%; padding: 0.6875rem var(--pad); border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
+  /* Cross-fade between pages with the browser's own view transitions. */
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+  }
 `;
 
 // Marks the page as having JavaScript, so the region picker can save on change
@@ -145,13 +155,15 @@ export function ForecastPage(
             <label for="region" class="visually-hidden">
               Område
             </label>
-            <select id="region" name="region" aria-describedby="region-hint">
-              {regions.map((r) => (
-                <option key={r.id} value={r.id} selected={r.id === region.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>{" "}
+            <span class="select">
+              <select id="region" name="region" aria-describedby="region-hint">
+                {regions.map((r) => (
+                  <option key={r.id} value={r.id} selected={r.id === region.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </span>
             {/* Filled in by ENHANCE_REGION, since only then does a choice save itself. */}
             <span id="region-hint" class="visually-hidden" />
             <button type="submit" class="save">
@@ -159,7 +171,7 @@ export function ForecastPage(
             </button>
           </form>
           <a href={routes.settings.href()} class="icon-link">
-            <Icon name="gear" size={26} />
+            <Icon name="gear" size={20} />
             <span class="visually-hidden">Innstillinger</span>
           </a>
         </footer>
@@ -213,7 +225,6 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
                 </li>
               ))}
             </ul>
-            <p class="group-footer">Bare pollentypene du velger, vises i varselet.</p>
           </fieldset>
           <div class="group save">
             <button type="submit" class="button">
