@@ -61,6 +61,11 @@ const STYLE = `
     .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   }
   .button { display: block; width: 100%; padding: 0.6875rem var(--pad); border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
+  /* Cross-fade between pages with the browser's own view transitions. */
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+  }
 `;
 
 // Marks the page as having JavaScript, so the region picker can save on change
