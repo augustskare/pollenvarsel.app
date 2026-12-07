@@ -45,8 +45,9 @@ const STYLE = `
   /* Settings: grouped list, loosely after iOS Settings. */
   html:has(.grouped) { background: var(--grouped-bg); }
   .grouped { background: var(--grouped-bg); }
-  .nav-bar { display: flex; align-items: center; min-height: 2.75rem; margin-left: -0.375rem; }
-  .nav-bar a { display: inline-flex; align-items: center; gap: 0.125rem; color: var(--accent); text-decoration: none; }
+  .nav-bar { display: flex; align-items: center; min-height: 2.75rem; padding-top: 0.5rem; }
+  .round-button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--cell-bg); color: inherit; }
+  .round-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .large-title { font-size: 2.125rem; font-weight: 700; letter-spacing: 0.01em; margin: 0.25rem 0 1.25rem; }
   .group { margin: 0 0 2rem; padding: 0; border: 0; min-width: 0; }
   .group-header { padding: 0 var(--pad) 0.375rem; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
@@ -199,9 +200,9 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
   return () => (
     <Document title="Innstillinger – Pollenvarsel" bodyClass="grouped">
       <nav class="nav-bar">
-        <a href={routes.home.href()}>
-          <Icon name="caretLeft" size={22} />
-          Pollenvarsel
+        <a class="round-button" href={routes.home.href()}>
+          <Icon name="caretLeft" size={20} />
+          <span class="visually-hidden">Tilbake til Pollenvarsel</span>
         </a>
       </nav>
       <main>
