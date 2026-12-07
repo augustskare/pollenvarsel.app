@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { POLLEN_TYPES } from "../app/naaf.ts";
-import { parsePollen, readSettings, settingsCookie } from "../app/settings.ts";
+import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "../app/settings.ts";
 
 const ALL = POLLEN_TYPES.map((p) => p.id);
 
@@ -38,4 +38,12 @@ test("unknown values are dropped and pollen keeps season order", () => {
   const raw = encodeURIComponent("region=atlantis&pollen=gress,nope");
   assert.deepEqual(readSettings(`settings=${raw}`), { pollen: ["gress"] });
   assert.deepEqual(readSettings("settings=%E0%A4%A"), { pollen: ALL });
+});
+
+test("clearing the cookie deletes it and reads back as defaults", () => {
+  const cookie = clearSettingsCookie();
+  assert.match(cookie, /^settings=;/);
+  assert.match(cookie, /Max-Age=0/);
+  assert.match(cookie, /Path=\//);
+  assert.deepEqual(readSettings(sentBack(cookie)), { pollen: ALL });
 });

@@ -47,6 +47,11 @@ export function settingsCookie(settings: Settings): string {
   return `${COOKIE}=${encodeURIComponent(params.toString())}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax; HttpOnly`;
 }
 
+/** A Set-Cookie header value that deletes the settings, back to the defaults. */
+export function clearSettingsCookie(): string {
+  return `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly`;
+}
+
 /** Keeps known pollen types, in season order. */
 export function parsePollen(values: unknown[]): NaafPollenKey[] {
   const wanted = new Set(values.map(String));

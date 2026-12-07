@@ -6,7 +6,7 @@ import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
-import { parsePollen, readSettings, settingsCookie } from "./settings.ts";
+import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
 
 /** Cloudflare's request.cf, the parts we use. */
@@ -75,6 +75,13 @@ export function createApp(env: Env) {
       "Set-Cookie",
       settingsCookie({ ...settings, pollen: parsePollen(form.getAll("pollen")) })
     );
+    return response;
+  });
+
+  // Forgets the chosen region and pollen types, back to the defaults.
+  router.post(routes.resetSettings, () => {
+    const response = redirect(routes.home.href(), 303);
+    response.headers.append("Set-Cookie", clearSettingsCookie());
     return response;
   });
 

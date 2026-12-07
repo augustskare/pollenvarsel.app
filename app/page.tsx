@@ -65,6 +65,7 @@ const STYLE = `
     .cell input[switch]:checked::before { transform: translateX(1.25rem); }
     .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   }
+  .button.destructive { color: light-dark(#ff3b30, #ff453a); }
   .button { display: block; width: 100%; padding: 0.6875rem var(--pad); border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
   /* Cross-fade between pages with the browser's own view transitions. */
   @view-transition { navigation: auto; }
@@ -230,6 +231,12 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
               Lagre
             </button>
           </div>
+        </form>
+        <form method="post" action={routes.resetSettings.href()} class="group">
+          <button type="submit" class="button destructive">
+            Tilbakestill til standard
+          </button>
+          <p class="group-footer">Glemmer valgt område og pollentyper.</p>
         </form>
         <p class="group-footer">
           Pollenvarsel fra <a href="https://www.naaf.no/pollenvarsel">Norges Astma- og Allergiforbund</a> på vegne
