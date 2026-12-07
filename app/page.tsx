@@ -1,25 +1,66 @@
 import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
 import { NOT_AVAILABLE, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
+import { Icon } from "./icons.tsx";
 import { routes } from "./routes.ts";
 
 const STYLE = `
-  :root { --pad: 1rem; color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  :root {
+    --pad: 1rem;
+    --radius: 10px;
+    --muted: color-mix(in srgb, CanvasText 60%, transparent);
+    --separator: color-mix(in srgb, CanvasText 15%, transparent);
+    --grouped-bg: light-dark(#f2f2f7, #000);
+    --cell-bg: light-dark(#fff, #1c1c1e);
+    --accent: light-dark(#34c759, #30d158);
+    color-scheme: light dark;
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--accent);
+  }
   * { box-sizing: border-box; }
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 40rem; margin: 0 auto; padding: 0 var(--pad); }
   main { flex: 1; padding: var(--pad) 0; }
   main > :first-child { margin-top: 0; }
   main > * { margin: 0 0 var(--pad); }
-  h1 { font-size: 1.25rem; line-height: 1.2; }
+  h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+  a { color: inherit; }
   table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; padding: 0.25rem 0.5rem 0.25rem 0; border-bottom: 1px solid #8884; }
-  fieldset { margin: 0; padding: var(--pad); border: 1px solid #8884; }
-  .muted { opacity: 0.75; }
-  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--pad); padding: var(--pad) 0; background: Canvas; border-top: 1px solid #8884; }
+  th, td { text-align: left; padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--separator); }
+  th { font-size: 0.8125rem; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
+  .muted { color: var(--muted); }
+  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--pad); padding: var(--pad) 0; background: Canvas; border-top: 1px solid var(--separator); }
   .app-footer form { margin: 0; }
   .icon-link { display: inline-flex; padding: 0.25rem; color: inherit; }
   .js .save { display: none; }
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  /* Settings: grouped list, loosely after iOS Settings. */
+  html:has(.grouped) { background: var(--grouped-bg); }
+  .grouped { background: var(--grouped-bg); }
+  .nav-bar { display: flex; align-items: center; min-height: 2.75rem; margin-left: -0.375rem; }
+  .nav-bar a { display: inline-flex; align-items: center; gap: 0.125rem; color: var(--accent); text-decoration: none; }
+  .large-title { font-size: 2.125rem; font-weight: 700; letter-spacing: 0.01em; margin: 0.25rem 0 1.25rem; }
+  .group { margin: 0 0 2rem; padding: 0; border: 0; min-width: 0; }
+  .group-header { padding: 0 var(--pad) 0.375rem; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
+  .group-footer { padding: 0.375rem var(--pad) 0; font-size: 0.8125rem; color: var(--muted); }
+  .group-footer a { color: inherit; }
+  .cells { margin: 0; padding: 0; list-style: none; background: var(--cell-bg); border-radius: var(--radius); overflow: hidden; }
+  .cell { position: relative; }
+  .cell + .cell::before { content: ""; position: absolute; top: 0; left: var(--pad); right: 0; border-top: 0.5px solid var(--separator); }
+  .cell label { display: flex; align-items: center; justify-content: space-between; gap: var(--pad); min-height: 2.75rem; padding: 0.375rem var(--pad); cursor: pointer; }
+  .cell input { flex: none; margin: 0; }
+  /* Safari 17.4+ draws a native switch. Elsewhere, draw one from the checkbox. */
+  @supports not selector(::thumb) {
+    .cell input[switch] { appearance: none; position: relative; width: 3.1875rem; height: 1.9375rem; border-radius: 1rem; background: color-mix(in srgb, CanvasText 16%, transparent); transition: background-color 0.2s; cursor: pointer; }
+    .cell input[switch]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 1.6875rem; height: 1.6875rem; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0003; transition: transform 0.2s; }
+    .cell input[switch]:checked { background: var(--accent); }
+    .cell input[switch]:checked::before { transform: translateX(1.25rem); }
+    .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
+  .button { display: block; width: 100%; padding: 0.6875rem var(--pad); border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
 `;
 
 // Marks the page as having JavaScript, so the region picker can save on change
@@ -34,7 +75,7 @@ const ENHANCE_REGION = `
   });
 `;
 
-function Document(handle: Handle<{ title: string; children?: RemixNode }>) {
+function Document(handle: Handle<{ title: string; bodyClass?: string; children?: RemixNode }>) {
   return () => (
     <html lang="nb">
       <head>
@@ -45,7 +86,7 @@ function Document(handle: Handle<{ title: string; children?: RemixNode }>) {
         <script innerHTML={unsafeHTML(ENHANCE_HEAD)} />
         <style innerHTML={unsafeHTML(STYLE)} />
       </head>
-      <body>{handle.props.children}</body>
+      <body class={handle.props.bodyClass}>{handle.props.children}</body>
     </html>
   );
 }
@@ -117,7 +158,7 @@ export function ForecastPage(
             </button>
           </form>
           <a href={routes.settings.href()} class="icon-link">
-            <SettingsIcon />
+            <Icon name="gear" size={26} />
             <span class="visually-hidden">Innstillinger</span>
           </a>
         </footer>
@@ -127,57 +168,64 @@ export function ForecastPage(
   };
 }
 
-function SettingsIcon() {
-  return () => (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  );
-}
+// With JavaScript each switch saves on change, like iOS Settings, and the save
+// button is hidden. Without JavaScript the button stays.
+const ENHANCE_SETTINGS = `
+  document.addEventListener("change", function (event) {
+    var input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.name !== "pollen" || !input.form) return;
+    fetch(input.form.action, { method: "POST", body: new FormData(input.form), redirect: "manual" });
+  });
+`;
+
+// The HTML `switch` attribute (Safari 17.4+) is missing from Remix's input types.
+// Browsers without it get a CSS-drawn switch; role="switch" tells screen readers in both.
+const SWITCH = { switch: true, role: "switch" } as {};
 
 export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
   return () => (
-    <Document title="Innstillinger – Pollenvarsel">
+    <Document title="Innstillinger – Pollenvarsel" bodyClass="grouped">
+      <nav class="nav-bar">
+        <a href={routes.home.href()}>
+          <Icon name="caretLeft" size={22} />
+          Pollenvarsel
+        </a>
+      </nav>
       <main>
-        <h1>Innstillinger</h1>
+        <h1 class="large-title">Innstillinger</h1>
         <form method="post" action={routes.saveSettings.href()}>
-          <fieldset>
-            <legend>Pollentyper du vil se</legend>
-            {POLLEN_TYPES.map((type) => (
-              <div key={type.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    name="pollen"
-                    value={type.id}
-                    checked={handle.props.pollen.includes(type.id)}
-                  />{" "}
-                  {type.name}
-                </label>
-              </div>
-            ))}
+          <fieldset class="group">
+            <legend class="group-header">Pollentyper</legend>
+            <ul class="cells">
+              {POLLEN_TYPES.map((type) => (
+                <li key={type.id} class="cell">
+                  <label>
+                    {type.name}
+                    <input
+                      type="checkbox"
+                      {...SWITCH}
+                      name="pollen"
+                      value={type.id}
+                      checked={handle.props.pollen.includes(type.id)}
+                    />
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <p class="group-footer">Bare pollentypene du velger, vises i varselet.</p>
           </fieldset>
-          <p>
-            <button type="submit">Lagre</button> <a href={routes.home.href()}>Tilbake</a>
-          </p>
+          <div class="group save">
+            <button type="submit" class="button">
+              Lagre
+            </button>
+          </div>
         </form>
-        <p class="muted">
+        <p class="group-footer">
           Pollenvarsel fra <a href="https://www.naaf.no/pollenvarsel">Norges Astma- og Allergiforbund</a> på vegne
           av Helsedirektoratet. Dataene her er foreløpig eksempeldata.
         </p>
       </main>
+      <script innerHTML={unsafeHTML(ENHANCE_SETTINGS)} />
     </Document>
   );
 }
