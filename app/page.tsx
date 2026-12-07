@@ -62,6 +62,11 @@ const STYLE = `
   }
   .button.destructive { color: light-dark(#ff3b30, #ff453a); }
   .button { display: block; width: 100%; padding: 0.6875rem var(--pad); border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
+  /* Cross-fade between pages with the browser's own view transitions. */
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+  }
 `;
 
 // Marks the page as having JavaScript, so the region picker can save on change
@@ -213,7 +218,6 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
                 </li>
               ))}
             </ul>
-            <p class="group-footer">Bare pollentypene du velger, vises i varselet.</p>
           </fieldset>
           <div class="group save">
             <button type="submit" class="button">
