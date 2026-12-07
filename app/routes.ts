@@ -5,4 +5,5 @@ export const routes = route({
   saveRegion: post("/"),
   settings: get("/innstillinger"),
   saveSettings: post("/innstillinger"),
+  resetSettings: post("/innstillinger/tilbakestill"),
 });
