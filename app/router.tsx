@@ -6,6 +6,7 @@ import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
+import { buildView, VARIANTS, VariantsIndex } from "./variants.tsx";
 import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
 
@@ -56,9 +57,42 @@ export function createApp(env: Env) {
     if (!form) return new Response("Bad request", { status: 400 });
     const region = findRegionId(String(form.get("region") ?? ""));
     const settings = readSettings(request.headers.get("Cookie"));
-    const response = redirect(routes.home.href(), 303);
+    // The design variants send their own URL along, to land back on them.
+    const back = String(form.get("back") ?? "");
+    const response = redirect(back.startsWith("/varianter") ? back : routes.home.href(), 303);
     if (region) response.headers.append("Set-Cookie", settingsCookie({ ...settings, region }));
     return response;
+  });
+
+  // Design exploration: ten takes on a severity-colored home screen.
+  router.get(routes.variants, (context) => {
+    const demo = context.url.searchParams.get("demo") ?? undefined;
+    return context.render(<VariantsIndex demo={demo} />, { headers: NO_STORE });
+  });
+
+  router.get(routes.variant, async (context) => {
+    const { request, url } = context;
+    const n = Number(context.params.n);
+    const variant = VARIANTS[n - 1];
+    if (!Number.isInteger(n) || !variant) return new Response("Not found", { status: 404 });
+
+    const settings = readSettings(request.headers.get("Cookie"));
+    const resolved = resolveRegion({
+      chosen: settings.region,
+      ip: (request.cf as RequestGeo | undefined) ?? null,
+    });
+    const regions = await getForecast(env);
+    const region = findRegion(regions, resolved.id)!;
+    const view = buildView({
+      n,
+      region,
+      today: todayIn(region),
+      selected: settings.pollen,
+      regions: REGIONS,
+      demo: url.searchParams.get("demo") ?? undefined,
+      embed: url.searchParams.has("embed"),
+    });
+    return context.render(variant.render(view), { headers: NO_STORE });
   });
 
   router.get(routes.settings, (context) => {
