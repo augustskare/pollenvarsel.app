@@ -6,4 +6,6 @@ export const routes = route({
   settings: get("/innstillinger"),
   saveSettings: post("/innstillinger"),
   resetSettings: post("/innstillinger/tilbakestill"),
+  variants: get("/varianter"),
+  variant: get("/varianter/:n"),
 });
