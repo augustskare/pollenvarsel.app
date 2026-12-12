@@ -6,6 +6,7 @@ import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
+import { buildModel, PRESETS, SketchIndex, SketchPage, VARIANTS } from "./sketches.tsx";
 import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
 
@@ -85,7 +86,42 @@ export function createApp(env: Env) {
     return response;
   });
 
+  router.get(routes.sketches, (context) => {
+    const preset = readPreset(context.url);
+    return context.render(<SketchIndex preset={preset} />, { headers: NO_STORE });
+  });
+
+  router.get(routes.sketch, async (context) => {
+    const { request, params, url } = context;
+    const index = VARIANTS.findIndex((v) => v.id === params.id);
+    if (index < 0) return new Response("Fant ikke skissen", { status: 404 });
+    const settings = readSettings(request.headers.get("Cookie"));
+    const resolved = resolveRegion({
+      chosen: settings.region,
+      ip: (request.cf as RequestGeo | undefined) ?? null,
+    });
+    const regions = await getForecast(env);
+    const region = findRegion(regions, resolved.id)!;
+    const preset = readPreset(url);
+    const model = buildModel(region.name, todayIn(region), settings.pollen, preset);
+    return context.render(
+      <SketchPage
+        variant={VARIANTS[index]}
+        index={index}
+        model={model}
+        preset={preset}
+        clean={url.searchParams.has("ren")}
+      />,
+      { headers: NO_STORE }
+    );
+  });
+
   return router;
+}
+
+function readPreset(url: URL): string | null {
+  const value = url.searchParams.get("data");
+  return value && value in PRESETS ? value : null;
 }
 
 async function readForm(request: Request): Promise<FormData | undefined> {
