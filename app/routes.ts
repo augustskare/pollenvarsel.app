@@ -6,4 +6,7 @@ export const routes = route({
   settings: get("/innstillinger"),
   saveSettings: post("/innstillinger"),
   resetSettings: post("/innstillinger/tilbakestill"),
+  // Directions for the home screen. Not for merging.
+  directions: get("/retninger"),
+  direction: get("/retninger/:id"),
 });

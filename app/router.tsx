@@ -6,6 +6,7 @@ import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
+import { buildModel, DirectionIndex, DirectionPage, DIRECTIONS, PRESETS } from "./retninger.tsx";
 import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
 
@@ -85,7 +86,41 @@ export function createApp(env: Env) {
     return response;
   });
 
+  router.get(routes.directions, (context) => {
+    return context.render(<DirectionIndex preset={readPreset(context.url)} />, { headers: NO_STORE });
+  });
+
+  router.get(routes.direction, async (context) => {
+    const { request, params, url } = context;
+    const index = DIRECTIONS.findIndex((d) => d.id === params.id);
+    if (index < 0) return new Response("Fant ikke retningen", { status: 404 });
+    const settings = readSettings(request.headers.get("Cookie"));
+    const resolved = resolveRegion({
+      chosen: settings.region,
+      ip: (request.cf as RequestGeo | undefined) ?? null,
+    });
+    const regions = await getForecast(env);
+    const region = findRegion(regions, resolved.id)!;
+    const preset = readPreset(url);
+    const model = buildModel({
+      regionId: region.id,
+      region: region.name,
+      forecast: region.forecast,
+      chosen: settings.pollen,
+      preset,
+    });
+    return context.render(
+      <DirectionPage direction={DIRECTIONS[index]} index={index} model={model} preset={preset} clean={url.searchParams.has("ren")} />,
+      { headers: NO_STORE }
+    );
+  });
+
   return router;
+}
+
+function readPreset(url: URL): string | null {
+  const value = url.searchParams.get("data");
+  return value && value in PRESETS ? value : null;
 }
 
 async function readForm(request: Request): Promise<FormData | undefined> {
