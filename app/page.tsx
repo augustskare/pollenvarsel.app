@@ -56,12 +56,11 @@ const STYLE = `
   .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.75rem, 13vw, 3.75rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
 
   /* Each pollen type: a ring in four parts, one per level step. */
-  .rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 0.5rem; margin: auto 0 0; padding: 1rem 0.5rem; list-style: none; border-radius: 1.5rem; background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2); }
-  .ring { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; text-align: center; font-size: 0.8125rem; line-height: 1.25; }
-  .ring svg { width: 2.75rem; height: 2.75rem; overflow: visible; }
-  .ring path { fill: none; stroke-width: 4.5; stroke-linecap: round; }
-  .ring .off { stroke: color-mix(in srgb, currentColor 14%, transparent); }
-  .ring .level { display: block; color: var(--muted); }
+  .rings { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: auto 0 0; padding: 2rem 0 0; list-style: none; }
+  .ring { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.4375rem; border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: 0.8125rem; line-height: 1; }
+  .ring svg { flex: none; width: 0.875rem; height: 0.875rem; overflow: visible; }
+  .ring path { fill: none; stroke-width: 7; stroke-linecap: butt; }
+  .ring .off { stroke: color-mix(in srgb, currentColor 20%, transparent); }
 
   /* Footer: where you are and the way to settings. */
   .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.9375rem; }
@@ -213,10 +212,8 @@ export function ForecastPage(
                         />
                       ))}
                     </svg>
-                    <span>
-                      {p.name}
-                      <span class="level">{p.description}</span>
-                    </span>
+                    {p.name}
+                    <span class="visually-hidden">: {p.description}</span>
                   </li>
                 ))}
               </ul>
@@ -254,7 +251,7 @@ export function ForecastPage(
   };
 }
 
-const SEGMENTS = ringSegments();
+const SEGMENTS = ringSegments(18, 28);
 
 // With JavaScript each switch saves on change, like iOS Settings, and the save
 // button is hidden. Without JavaScript the button stays.
