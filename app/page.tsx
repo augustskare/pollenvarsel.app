@@ -17,7 +17,6 @@ const STYLE = `
     --paper: light-dark(#f6f1e7, #1c1a17);
     --ink: light-dark(#2b2620, #f1ece2);
     --page: light-dark(#e9e5dc, #0d0c0b);
-    --chip: light-dark(rgb(255 255 255 / 65%), rgb(255 255 255 / 12%));
     --glass: light-dark(rgb(255 255 255 / 60%), rgb(0 0 0 / 35%));
     color-scheme: light dark;
     font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
@@ -37,7 +36,7 @@ const STYLE = `
      colors glow out around it. */
   body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--ink); }
   .stage { position: relative; min-height: 100vh; min-height: 100dvh; }
-  .app { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 var(--pad); background: var(--paper); overflow: hidden; }
+  .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 var(--pad); background: var(--paper); overflow: hidden; }
   .bleed { display: none; }
   @media (min-width: 36rem) and (min-height: 40rem) {
     body { display: grid; place-items: center; padding: 2rem; background: var(--page); overflow: hidden; }
@@ -53,27 +52,27 @@ const STYLE = `
 
   main { flex: 1; display: flex; flex-direction: column; padding-top: calc(4.5rem + env(safe-area-inset-top)); }
   main > p { margin: 1rem 0 0; }
-  .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.75rem, 13vw, 3.75rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
+  .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 12.5cqi, 3.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
 
   /* Each pollen type: a ring in four parts, one per level step. */
-  .rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 0.5rem; margin: auto 0 0; padding: 1rem 0.5rem; list-style: none; border-radius: 1.5rem; background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2); }
-  .ring { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; text-align: center; font-size: 0.8125rem; line-height: 1.25; }
-  .ring svg { width: 2.75rem; height: 2.75rem; overflow: visible; }
-  .ring path { fill: none; stroke-width: 4.5; stroke-linecap: round; }
-  .ring .off { stroke: color-mix(in srgb, currentColor 14%, transparent); }
-  .ring .level { display: block; color: var(--muted); }
+  .rings { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: auto 0 0; padding: 2rem 0 0; list-style: none; }
+  .ring { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.4375rem; border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: 0.8125rem; line-height: 1; }
+  .ring svg { flex: none; width: 0.875rem; height: 0.875rem; overflow: visible; }
+  .ring path { fill: none; stroke-width: 7; stroke-linecap: butt; }
+  .ring .off { stroke: color-mix(in srgb, currentColor 20%, transparent); }
 
   /* Footer: where you are and the way to settings. */
-  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.9375rem; }
+  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: color-mix(in srgb, currentColor 65%, transparent); }
   .app-footer form { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-width: 0; }
-  .place { position: relative; display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; padding: 0.5rem 0.875rem 0.5rem 0.75rem; border-radius: 999px; background: var(--chip); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); cursor: pointer; }
+  .place { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.25rem 0; cursor: pointer; }
+  .place:hover, .round-button:hover { color: var(--ink); }
   .place svg { flex: none; }
-  .place select { appearance: none; field-sizing: content; min-width: 0; max-width: 16rem; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-overflow: ellipsis; cursor: pointer; }
+  .place select { appearance: none; field-sizing: content; min-width: 0; max-width: 16rem; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; cursor: pointer; }
   .place select:focus { outline: none; }
   .place:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
   .place option { color: CanvasText; background: Canvas; }
   .app-footer .save { font: inherit; }
-  .round-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--chip); color: inherit; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .round-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-right: -0.375rem; border-radius: 50%; color: inherit; }
   .round-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
   /* Settings: grouped list, loosely after iOS Settings. */
@@ -83,7 +82,7 @@ const STYLE = `
   @media (min-width: 36rem) and (min-height: 40rem) { body.grouped { background: var(--page); } }
   .grouped main { padding-top: 0; }
   .nav-bar { display: flex; align-items: center; min-height: 2.75rem; padding-top: calc(0.75rem + env(safe-area-inset-top)); }
-  .grouped .round-button { width: 2.25rem; height: 2.25rem; background: var(--cell-bg); }
+  .grouped .round-button { width: 2.25rem; height: 2.25rem; margin: 0; background: var(--cell-bg); }
   .large-title { font-size: 2.125rem; font-weight: 700; letter-spacing: 0.01em; margin: 0.25rem 0 1.25rem; }
   .group { margin: 0 0 2rem; padding: 0; border: 0; min-width: 0; }
   .group-header { padding: 0 1rem 0.375rem; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
@@ -184,7 +183,7 @@ export function ForecastPage(
         <main>
           {!today ? (
             <>
-              <h1 class="title">Varselet tar en pause.</h1>
+              <h1 class="title">Varselet tar en pause</h1>
               <p>{NOT_AVAILABLE}</p>
             </>
           ) : noPollenChosen ? (
@@ -213,10 +212,8 @@ export function ForecastPage(
                         />
                       ))}
                     </svg>
-                    <span>
-                      {p.name}
-                      <span class="level">{p.description}</span>
-                    </span>
+                    {p.name}
+                    <span class="visually-hidden">: {p.description}</span>
                   </li>
                 ))}
               </ul>
@@ -227,7 +224,7 @@ export function ForecastPage(
         <footer class="app-footer">
           <form method="post" action={routes.saveRegion.href()}>
             <label class="place">
-              <Icon name="mapPin" size={18} />
+              <Icon name="mapPin" size={15} />
               <span class="visually-hidden">Område</span>
               <select id="region" name="region" aria-describedby="region-hint">
                 {regions.map((r) => (
@@ -244,7 +241,7 @@ export function ForecastPage(
             </button>
           </form>
           <a href={routes.settings.href()} class="round-button">
-            <Icon name="gear" size={20} />
+            <Icon name="gear" size={18} />
             <span class="visually-hidden">Innstillinger</span>
           </a>
         </footer>
@@ -254,7 +251,7 @@ export function ForecastPage(
   };
 }
 
-const SEGMENTS = ringSegments();
+const SEGMENTS = ringSegments(18, 28);
 
 // With JavaScript each switch saves on change, like iOS Settings, and the save
 // button is hidden. Without JavaScript the button stays.
@@ -327,7 +324,7 @@ export function ErrorPage() {
   return () => (
     <Document title="Pollenvarsel">
       <main>
-        <h1 class="title">Noe kom på tverke.</h1>
+        <h1 class="title">Noe kom på tverke</h1>
         <p>Fikk ikke hentet pollenvarselet akkurat nå. Prøv igjen om litt.</p>
       </main>
     </Document>
