@@ -22,11 +22,11 @@ export function levelOf(pollen: Pollen[]): number {
 }
 
 const TITLES = [
-  ["Fri luft.", "Pust helt ned i magen.", "Ingenting å nyse av."],
-  ["Bare et lite pust av noe.", "Det kiler så vidt.", "Lufta har litt å si."],
-  ["Ha lommetørkleet klart.", "Naturen har våknet.", "Nesa merker det."],
-  ["Trærne er i full gang.", "Lukk vinduet, kanskje.", "Atsjo-vær."],
-  ["Lufta er tykk av det.", "En dag for innesyssel.", "Trærne har gått amok."],
+  ["Fri luft", "Pust helt ned i magen", "Ingenting å nyse av"],
+  ["Bare et lite pust av noe", "Det kiler så vidt", "Lufta har litt å si"],
+  ["Ha lommetørkleet klart", "Naturen har våknet", "Nesa merker det"],
+  ["Trærne er i full gang", "Lukk vinduet, kanskje", "Atsjo-vær"],
+  ["Lufta er tykk av det", "En dag for innesyssel", "Trærne har gått amok"],
 ];
 
 /** A short title for the day's level. The same all day, another tomorrow. */
