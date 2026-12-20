@@ -33,7 +33,7 @@ const STYLE = `
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   a { color: inherit; }
-  ${LEVEL_HUES.map(([hue, mate], level) => `.level-${level} { --paper: var(--${hue}-2); --edge-top: ${lightDark(hue, 7, 6)}; --edge-bottom: ${lightDark(mate, 3, 2)}; --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
+  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --paper: var(--${hue}-2); --edge-top: ${lightDark(hue, 7, 6)}; --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
   .js .save { display: none; }
 
@@ -44,14 +44,13 @@ const STYLE = `
   body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--tint-12); }
 
   /* Safari on iPhone paints the status bar and the strip under the address
-     bar in one flat color each: the body's background up top, and a fixed
-     element's background at the bottom. So the paint fades into two known
-     colors at the edges, and those colors go to Safari. */
+     bar flat, in the body's background color; it can't show the painting or
+     a gradient there. So the paint fades into that one color at both edges,
+     and the bars read as part of the picture. */
   body.home { background: var(--edge-top); }
   .app::before, .app::after { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none; }
   .home .app::before { top: 0; height: calc(env(safe-area-inset-top) + 4rem); background: linear-gradient(var(--edge-top), transparent); }
-  .home .app::after { bottom: 0; height: calc(env(safe-area-inset-bottom) + 9rem); background: linear-gradient(transparent, var(--edge-bottom)); }
-  .chin { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; background: var(--edge-bottom); pointer-events: none; }
+  .home .app::after { bottom: 0; height: calc(env(safe-area-inset-bottom) + 16rem); background: linear-gradient(transparent, color-mix(in srgb, var(--edge-top) 20%, transparent) 30%, color-mix(in srgb, var(--edge-top) 60%, transparent) 60%, color-mix(in srgb, var(--edge-top) 90%, transparent) 85%, var(--edge-top)); }
   .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left)); background: var(--paper); overflow: hidden; }
   .backdrop { display: none; }
   @media (min-width: 36rem) and (min-height: 40rem) {
@@ -60,7 +59,7 @@ const STYLE = `
     /* The same blobs, stretched from the frame's shape to the window's: each
        blob is as tall, relative to the window, as it is in the frame. */
     body.home { background: var(--paper); }
-    .home .app::before, .home .app::after, .chin { display: none; }
+    .home .app::before, .home .app::after { display: none; }
     .backdrop { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--paper); }
     .backdrop .wash { inset: -8%; filter: blur(110px); }
     .backdrop .blob { aspect-ratio: auto; height: calc(var(--size) * 0.4636%); }
@@ -289,7 +288,6 @@ export function ForecastPage(
             <span class="visually-hidden">Innstillinger</span>
           </a>
         </footer>
-        <div class="chin" aria-hidden="true" />
         <script innerHTML={unsafeHTML(ENHANCE_REGION)} />
       </Document>
     );
