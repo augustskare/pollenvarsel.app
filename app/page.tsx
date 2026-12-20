@@ -1,7 +1,7 @@
 import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
 import { LEVELS, NOT_AVAILABLE, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
-import { colorProperties, lightDark } from "./colors.ts";
+import { colorProperties, hex, lightDark } from "./colors.ts";
 import { LEVEL_HUES, levelOf, ringSegments, titleFor, washFor } from "./look.ts";
 import { Icon } from "./icons.tsx";
 import { routes } from "./routes.ts";
@@ -33,7 +33,7 @@ const STYLE = `
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   a { color: inherit; }
-  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --paper: var(--${hue}-2); --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
+  ${LEVEL_HUES.map(([hue, mate], level) => `.level-${level} { --paper: var(--${hue}-2); --edge-top: ${lightDark(hue, 7, 6)}; --edge-bottom: ${lightDark(mate, 3, 2)}; --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
   .js .save { display: none; }
 
@@ -42,6 +42,16 @@ const STYLE = `
      same painting, blown up and blurred to fill the screen, the way a music
      player fills the screen with its cover art. */
   body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--tint-12); }
+
+  /* Safari on iPhone paints the status bar and the strip under the address
+     bar in one flat color each: the body's background up top, and a fixed
+     element's background at the bottom. So the paint fades into two known
+     colors at the edges, and those colors go to Safari. */
+  body.home { background: var(--edge-top); }
+  .app::before, .app::after { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none; }
+  .home .app::before { top: 0; height: calc(env(safe-area-inset-top) + 4rem); background: linear-gradient(var(--edge-top), transparent); }
+  .home .app::after { bottom: 0; height: calc(env(safe-area-inset-bottom) + 9rem); background: linear-gradient(transparent, var(--edge-bottom)); }
+  .chin { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; background: var(--edge-bottom); pointer-events: none; }
   .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left)); background: var(--paper); overflow: hidden; }
   .backdrop { display: none; }
   @media (min-width: 36rem) and (min-height: 40rem) {
@@ -49,6 +59,8 @@ const STYLE = `
     .app { width: 25.5rem; height: min(55rem, 100%); min-height: 0; border-radius: 2.75rem; overflow-y: auto; scrollbar-width: none; box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 12%)), 0 2px 6px rgb(0 0 0 / 6%), 0 32px 64px -24px light-dark(rgb(60 40 10 / 35%), rgb(0 0 0 / 70%)); }
     /* The same blobs, stretched from the frame's shape to the window's: each
        blob is as tall, relative to the window, as it is in the frame. */
+    body.home { background: var(--paper); }
+    .home .app::before, .home .app::after, .chin { display: none; }
     .backdrop { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--paper); }
     .backdrop .wash { inset: -8%; filter: blur(110px); }
     .backdrop .blob { aspect-ratio: auto; height: calc(var(--size) * 0.4636%); }
@@ -56,7 +68,7 @@ const STYLE = `
   }
 
   /* Watercolor: soft blobs in the day's level colors, multiplied onto paper. */
-  .wash { position: absolute; inset: 0; z-index: -1; filter: blur(40px); pointer-events: none; }
+  .wash { position: absolute; inset: 0; z-index: -2; filter: blur(40px); pointer-events: none; }
   .blob { position: absolute; width: calc(var(--size) * 1%); aspect-ratio: 1; border-radius: 45% 55% 60% 40% / 50% 40% 60% 50%; mix-blend-mode: multiply; }
   @media (prefers-color-scheme: dark) { .wash { opacity: 0.6; } .blob { mix-blend-mode: screen; } }
 
@@ -141,7 +153,14 @@ const ENHANCE_REGION = `
 `;
 
 function Document(
-  handle: Handle<{ title: string; bodyClass?: string; backdrop?: RemixNode; children?: RemixNode }>
+  handle: Handle<{
+    title: string;
+    bodyClass?: string;
+    /** Status bar color in light and dark, for browsers that still read theme-color. */
+    themeColor?: [light: string, dark: string];
+    backdrop?: RemixNode;
+    children?: RemixNode;
+  }>
 ) {
   return () => (
     <html lang="nb">
@@ -150,6 +169,12 @@ function Document(
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>{handle.props.title}</title>
         <meta name="description" content="Daglig pollenvarsel for hele Norge" />
+        {handle.props.themeColor && (
+          <>
+            <meta name="theme-color" media="(prefers-color-scheme: light)" content={handle.props.themeColor[0]} />
+            <meta name="theme-color" media="(prefers-color-scheme: dark)" content={handle.props.themeColor[1]} />
+          </>
+        )}
         <script innerHTML={unsafeHTML(ENHANCE_HEAD)} />
         <style innerHTML={unsafeHTML(STYLE)} />
       </head>
@@ -194,7 +219,10 @@ export function ForecastPage(
     );
 
     return (
-      <Document title="Pollenvarsel" bodyClass={`home level-${level}`} backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}>
+      <Document
+        title="Pollenvarsel"
+        bodyClass={`home level-${level}`}
+        themeColor={[hex(LEVEL_HUES[level][0], 7, "light"), hex(LEVEL_HUES[level][0], 6, "dark")]} backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}>
         {wash}
         <main>
           {!today ? (
@@ -261,6 +289,7 @@ export function ForecastPage(
             <span class="visually-hidden">Innstillinger</span>
           </a>
         </footer>
+        <div class="chin" aria-hidden="true" />
         <script innerHTML={unsafeHTML(ENHANCE_REGION)} />
       </Document>
     );
