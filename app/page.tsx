@@ -42,7 +42,7 @@ const STYLE = `
      same painting, blown up and blurred to fill the screen, the way a music
      player fills the screen with its cover art. */
   body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--tint-12); }
-  .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 var(--pad); background: var(--paper); overflow: hidden; }
+  .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left)); background: var(--paper); overflow: hidden; }
   .backdrop { display: none; }
   @media (min-width: 36rem) and (min-height: 40rem) {
     body { display: grid; place-items: center; height: 100dvh; padding: 2rem; background: var(--page); overflow: hidden; }
@@ -84,6 +84,15 @@ const STYLE = `
   .app-footer .save { font: inherit; }
   .round-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-right: -0.375rem; border-radius: 50%; color: inherit; }
   .round-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+  /* A phone on its side: little height, so less air above the title and the
+     pollen in one row. The paint still fills the whole screen, cut-outs too. */
+  @media (orientation: landscape) and (max-height: 32rem) {
+    main { padding-top: calc(1.75rem + env(safe-area-inset-top)); }
+    .title { max-width: 20ch; font-size: clamp(2rem, 11vh, 3rem); }
+    .rings { grid-template-columns: repeat(6, minmax(0, 1fr)); padding-top: 1.25rem; }
+    .app-footer { padding-top: 0.75rem; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  }
 
   /* Settings: grouped list, loosely after iOS Settings. */
   .grouped .app { background: var(--grouped-bg); }
@@ -138,7 +147,7 @@ function Document(
     <html lang="nb">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>{handle.props.title}</title>
         <meta name="description" content="Daglig pollenvarsel for hele Norge" />
         <script innerHTML={unsafeHTML(ENHANCE_HEAD)} />
