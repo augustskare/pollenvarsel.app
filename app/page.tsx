@@ -105,10 +105,13 @@ const STYLE = `
     .app-footer { padding-top: 0.75rem; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   }
 
-  /* Settings: grouped list, loosely after iOS Settings. */
+  /* Settings: grouped list, loosely after iOS Settings, in the day's color:
+     the same color as the top of the home screen, so going back and forth
+     is a soft cross-fade, and frosted cells like the pollen chips. */
+  .grouped { --grouped-bg: var(--edge-top); --cell-bg: var(--glass); --muted: color-mix(in srgb, var(--tint-12) 68%, transparent); --separator: color-mix(in srgb, var(--tint-12) 14%, transparent); --accent: var(--tint-11); }
   .grouped .app { background: var(--grouped-bg); }
   body.grouped { background: var(--grouped-bg); }
-  @media (min-width: 36rem) and (min-height: 40rem) { body.grouped { background: var(--page); } }
+  .grouped .cells, .grouped .button, .grouped .round-button { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .grouped main { padding-top: 0; }
   .nav-bar { display: flex; align-items: center; min-height: 2.75rem; padding-top: calc(0.75rem + env(safe-area-inset-top)); }
   .grouped .round-button { width: 2.25rem; height: 2.25rem; margin: 0; background: var(--cell-bg); }
@@ -124,14 +127,14 @@ const STYLE = `
   .cell input { flex: none; margin: 0; }
   /* Safari 17.4+ draws a native switch. Elsewhere, draw one from the checkbox. */
   @supports not selector(::thumb) {
-    .cell input[switch] { appearance: none; position: relative; width: 3.1875rem; height: 1.9375rem; border-radius: 1rem; background: var(--sand-a-5); transition: background-color 0.2s; cursor: pointer; }
+    .cell input[switch] { appearance: none; position: relative; width: 3.1875rem; height: 1.9375rem; border-radius: 1rem; background: color-mix(in srgb, var(--tint-12) 16%, transparent); transition: background-color 0.2s; cursor: pointer; }
     .cell input[switch]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 1.6875rem; height: 1.6875rem; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0003; transition: transform 0.2s; }
     .cell input[switch]:checked { background: var(--accent); }
     .cell input[switch]:checked::before { transform: translateX(1.25rem); }
     .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   }
   .button.destructive { color: var(--red-11); }
-  .button { display: block; width: 100%; padding: 0.6875rem 1rem; border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--grass-11); font: inherit; text-align: center; cursor: pointer; }
+  .button { display: block; width: 100%; padding: 0.6875rem 1rem; border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
   /* Cross-fade between pages with the browser's own view transitions. */
   @view-transition { navigation: auto; }
   @media (prefers-reduced-motion: reduce) {
@@ -197,31 +200,15 @@ export function ForecastPage(
     const { region, today, regions, noPollenChosen } = handle.props;
     const pollen = today?.pollen ?? [];
     const level = levelOf(pollen);
-    const blobs = washFor(today && !noPollenChosen ? level : 0);
-    const wash = (
-      <div class="wash" aria-hidden="true">
-        {blobs.map((b, i) => (
-          <div
-            key={i}
-            class="blob"
-            style={{
-              left: `${b.x}%`,
-              top: `${b.y}%`,
-              "--size": b.size.toFixed(1),
-              background: b.color,
-              opacity: b.opacity.toFixed(2),
-              transform: `translate(-50%, -50%) rotate(${b.turn}deg)`,
-            }}
-          />
-        ))}
-      </div>
-    );
+    const wash = <Wash level={today && !noPollenChosen ? level : 0} />;
 
     return (
       <Document
         title="Pollenvarsel"
         bodyClass={`home level-${level}`}
-        themeColor={[hex(LEVEL_HUES[level][0], 7, "light"), hex(LEVEL_HUES[level][0], 6, "dark")]} backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}>
+        themeColor={themeColor(level)}
+        backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}
+      >
         {wash}
         <main>
           {!today ? (
@@ -296,6 +283,33 @@ export function ForecastPage(
 
 const SEGMENTS = ringSegments(18, 30);
 
+/** Status bar colors for a level, for browsers that read theme-color. */
+function themeColor(level: number): [string, string] {
+  return [hex(LEVEL_HUES[level][0], 7, "light"), hex(LEVEL_HUES[level][0], 6, "dark")];
+}
+
+/** The watercolor painting for a level, 0–4. */
+function Wash(handle: Handle<{ level: number }>) {
+  return () => (
+    <div class="wash" aria-hidden="true">
+      {washFor(handle.props.level).map((b, i) => (
+        <div
+          key={i}
+          class="blob"
+          style={{
+            left: `${b.x}%`,
+            top: `${b.y}%`,
+            "--size": b.size.toFixed(1),
+            background: b.color,
+            opacity: b.opacity.toFixed(2),
+            transform: `translate(-50%, -50%) rotate(${b.turn}deg)`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 // With JavaScript each switch saves on change, like iOS Settings, and the save
 // button is hidden. Without JavaScript the button stays.
 const ENHANCE_SETTINGS = `
@@ -310,9 +324,18 @@ const ENHANCE_SETTINGS = `
 // Browsers without it get a CSS-drawn switch; role="switch" tells screen readers in both.
 const SWITCH = { switch: true, role: "switch" } as {};
 
-export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[] }>) {
+export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; level: number }>) {
   return () => (
-    <Document title="Innstillinger – Pollenvarsel" bodyClass="grouped">
+    <Document
+      title="Innstillinger – Pollenvarsel"
+      bodyClass={`grouped level-${handle.props.level}`}
+      themeColor={themeColor(handle.props.level)}
+      backdrop={
+        <div class="backdrop" aria-hidden="true">
+          <Wash level={handle.props.level} />
+        </div>
+      }
+    >
       <nav class="nav-bar">
         <a class="round-button" href={routes.home.href()}>
           <Icon name="caretLeft" size={20} />

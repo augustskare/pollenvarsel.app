@@ -4,6 +4,7 @@ import { createRouter } from "remix/router";
 
 import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
+import { levelOf } from "./look.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
 import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
@@ -61,9 +62,19 @@ export function createApp(env: Env) {
     return response;
   });
 
-  router.get(routes.settings, (context) => {
-    const settings = readSettings(context.request.headers.get("Cookie"));
-    return context.render(<SettingsPage pollen={settings.pollen} />, { headers: NO_STORE });
+  router.get(routes.settings, async (context) => {
+    const { request } = context;
+    const settings = readSettings(request.headers.get("Cookie"));
+    // Settings wear the day's color too, so the cross-fade from home is soft.
+    let level = 0;
+    try {
+      const { id } = resolveRegion({ chosen: settings.region, ip: (request.cf as RequestGeo | undefined) ?? null });
+      const today = todayIn(findRegion(await getForecast(env), id)!);
+      level = levelOf(today?.pollen.filter((p) => settings.pollen.includes(p.id)) ?? []);
+    } catch (error) {
+      console.error(error);
+    }
+    return context.render(<SettingsPage pollen={settings.pollen} level={level} />, { headers: NO_STORE });
   });
 
   router.post(routes.saveSettings, async ({ request }) => {
