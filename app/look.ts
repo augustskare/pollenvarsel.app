@@ -1,20 +1,26 @@
 // How a day looks: the title, the watercolor wash behind it and the small
-// rings for each pollen type. Plain data, no markup, so it can be tested.
+// rings for each pollen type. Color always means level, never pollen type.
+// Plain data, no markup, so it can be tested.
 
-import type { NaafPollenKey, Pollen } from "./naaf.ts";
+import { lightDark, type Hue } from "./colors.ts";
+import type { Pollen } from "./naaf.ts";
 
-/** One color per pollen type, loosely after the plant. */
-export const POLLEN_COLOR: Record<NaafPollenKey, string> = {
-  hassel: "#b5835a",
-  or: "#e4713f",
-  salix: "#b9c82e",
-  bjork: "#f5b700",
-  gress: "#3fb36e",
-  burot: "#9a7be0",
-};
+/**
+ * Two Radix hues per level, 0–4: a calm sky, new grass, sun, warm orange and
+ * hot red. The first is the level's own color; the second is its neighbour
+ * on the color wheel, so the wash has some depth without leaving the family.
+ */
+export const LEVEL_HUES: readonly (readonly [Hue, Hue])[] = [
+  ["sky", "teal"],
+  ["grass", "teal"],
+  ["amber", "orange"],
+  ["orange", "tomato"],
+  ["red", "crimson"],
+];
 
-/** Colors for a day with nothing in the air: a pale sky and new leaves. */
-const CALM = ["#9cc9d6", "#bfe0b4"];
+function clampLevel(level: number): number {
+  return Math.min(4, Math.max(0, Math.round(level)));
+}
 
 /** Highest level among the given pollen, 0–4. */
 export function levelOf(pollen: Pollen[]): number {
@@ -38,7 +44,7 @@ export function titleFor(level: number, date: string): string {
 
 export interface Blob {
   color: string;
-  /** Center and size, in % of the frame. */
+  /** Center and size, in % of the frame's width (x, size) and height (y). */
   x: number;
   y: number;
   size: number;
@@ -48,37 +54,35 @@ export interface Blob {
 }
 
 /**
- * The watercolor wash: one blob per level step of each pollen in the air,
- * bigger and stronger the more there is. A bad day fills the frame with
- * color; a calm day leaves the paper almost bare.
+ * Where the paint lands, and which Radix step of the level's hue (main) or
+ * its neighbour (mate). Heaviest behind the title, thinning downwards.
  */
-export function washFor(pollen: Pollen[]): Blob[] {
-  const active = pollen.filter((p) => p.distribution > 0).sort((a, b) => b.distribution - a.distribution);
-  let seed = 3;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const LAYOUT = [
+  { x: 18, y: 8, size: 110, turn: 20, hue: 0, step: 8 },
+  { x: 92, y: 22, size: 90, turn: 110, hue: 1, step: 7 },
+  { x: 26, y: 42, size: 95, turn: 200, hue: 0, step: 6 },
+  { x: 84, y: 58, size: 85, turn: 290, hue: 1, step: 8 },
+  { x: 14, y: 76, size: 80, turn: 60, hue: 0, step: 7 },
+  { x: 76, y: 96, size: 95, turn: 160, hue: 1, step: 6 },
+];
 
-  if (!active.length) {
-    return CALM.map((color, i) => ({
-      color,
-      x: i ? 80 : 15,
-      y: i ? 85 : 10,
-      size: 55,
-      opacity: 0.22,
-      turn: i * 40,
-    }));
-  }
-
-  return active.flatMap((p, i) =>
-    Array.from({ length: p.distribution }, (_, k) => ({
-      color: POLLEN_COLOR[p.id],
-      // The strongest pollen starts near the top, the rest spread downwards.
-      x: 10 + rand() * 80,
-      y: Math.min(95, 5 + ((i + k * 0.6) / Math.max(1, active.length)) * 70 + rand() * 25),
-      size: 38 + p.distribution * 10 + rand() * 12,
-      opacity: 0.14 + p.distribution * 0.08,
-      turn: Math.round(rand() * 360),
-    }))
-  );
+/**
+ * The watercolor wash for a day's level, 0–4. The color says how bad the day
+ * is; a worse day also spreads more paint, and stronger, down the frame. A
+ * calm day leaves the paper almost bare.
+ */
+export function washFor(level: number): Blob[] {
+  const l = clampLevel(level);
+  const hues = LEVEL_HUES[l];
+  const count = 3 + Math.ceil(l * 0.75);
+  return LAYOUT.slice(0, count).map(({ hue, step, ...spot }, i) => ({
+    ...spot,
+    // Radix dark steps 6–8 are browns and olives that go muddy under a blur,
+    // so dark mode paints with the bright solid step and lets opacity vary.
+    color: lightDark(hues[hue], step, 9),
+    size: spot.size * (0.85 + l * 0.06),
+    opacity: Math.max(0.35, (0.55 + l * 0.1) * (1 - i * 0.08)),
+  }));
 }
 
 /** SVG path data for the four ring segments, with gaps between them. */

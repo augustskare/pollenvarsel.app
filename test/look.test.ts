@@ -22,13 +22,17 @@ test("title stays the same through a day and fits the level", () => {
 });
 
 test("a worse day gives a heavier wash", () => {
-  const weight = (pollen: Pollen[]) => washFor(pollen).reduce((sum, b) => sum + b.size * b.opacity, 0);
-  const calm = weight(day({}));
-  const light = weight(day({ or: 1 }));
-  const bad = weight(day({ bjork: 4, salix: 3, gress: 2 }));
-  assert.ok(light < bad, `${light} < ${bad}`);
-  assert.ok(calm < bad, `${calm} < ${bad}`);
-  assert.equal(washFor(day({ bjork: 4 })).length, 4);
+  const weight = (level: number) => washFor(level).reduce((sum, b) => sum + b.size * b.opacity, 0);
+  for (let level = 1; level <= 4; level++) {
+    assert.ok(weight(level - 1) < weight(level), `level ${level - 1} < level ${level}`);
+  }
+});
+
+test("color follows the level, not the pollen type", () => {
+  for (let level = 0; level < 4; level++) {
+    assert.notEqual(washFor(level)[0].color, washFor(level + 1)[0].color);
+  }
+  assert.deepEqual(washFor(9), washFor(4));
 });
 
 test("a ring has four segments", () => {
