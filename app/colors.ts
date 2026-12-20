@@ -62,3 +62,9 @@ export function lightDark(hue: Hue | "sand" | "sand-a", lightStep: number, darkS
   const [light, dark] = SCALES[hue];
   return `light-dark(${Object.values(light)[lightStep - 1]}, ${Object.values(dark)[darkStep - 1]})`;
 }
+
+/** The plain hex value of one step, for places CSS can't reach, like <meta name="theme-color">. */
+export function hex(hue: Hue | "sand", step: number, mode: "light" | "dark"): string {
+  const [light, dark] = SCALES[hue];
+  return Object.values(mode === "light" ? light : dark)[step - 1];
+}
