@@ -1,23 +1,28 @@
 import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
 import { LEVELS, NOT_AVAILABLE, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
-import { levelOf, POLLEN_COLOR, ringSegments, titleFor, washFor } from "./look.ts";
+import { colorProperties, lightDark } from "./colors.ts";
+import { LEVEL_HUES, levelOf, ringSegments, titleFor, washFor } from "./look.ts";
 import { Icon } from "./icons.tsx";
 import { routes } from "./routes.ts";
 
 const STYLE = `
   :root {
+    ${colorProperties()}
     --pad: 1.25rem;
     --radius: 10px;
-    --muted: color-mix(in srgb, CanvasText 60%, transparent);
-    --separator: color-mix(in srgb, CanvasText 15%, transparent);
-    --grouped-bg: light-dark(#f2f2f7, #000);
-    --cell-bg: light-dark(#fff, #1c1c1e);
-    --accent: light-dark(#34c759, #30d158);
-    --paper: light-dark(#f6f1e7, #1c1a17);
-    --ink: light-dark(#2b2620, #f1ece2);
-    --page: light-dark(#e9e5dc, #0d0c0b);
-    --glass: light-dark(rgb(255 255 255 / 60%), rgb(0 0 0 / 35%));
+    /* Text takes the day's hue (Radix step 12 and 11); plain pages stay sand. */
+    --tint-ring: var(--sand-9);
+    --tint-11: var(--sand-11);
+    --tint-12: var(--sand-12);
+    --muted: var(--sand-11);
+    --separator: var(--sand-a-6);
+    --paper: ${lightDark("sand", 2, 1)};
+    --page: ${lightDark("sand", 4, 2)};
+    --grouped-bg: ${lightDark("sand", 3, 1)};
+    --cell-bg: ${lightDark("sand", 1, 3)};
+    --accent: var(--grass-9);
+    --glass: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 8%));
     color-scheme: light dark;
     font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
     font-size: 1.0625rem;
@@ -28,44 +33,49 @@ const STYLE = `
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   a { color: inherit; }
+  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --paper: var(--${hue}-2); --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
   .js .save { display: none; }
 
-  /* The app lives in one frame. On a phone it is the whole screen; on a
-     bigger screen it is a phone-sized card in the middle, and the day's
-     colors glow out around it. */
-  body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--ink); }
-  .stage { position: relative; min-height: 100vh; min-height: 100dvh; }
+  /* The app lives in one frame. On a phone it is the whole screen. On a
+     bigger screen it is a phone-sized card in the middle, and behind it the
+     same painting, blown up and blurred to fill the screen, the way a music
+     player fills the screen with its cover art. */
+  body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--tint-12); }
   .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 var(--pad); background: var(--paper); overflow: hidden; }
-  .bleed { display: none; }
+  .backdrop { display: none; }
   @media (min-width: 36rem) and (min-height: 40rem) {
-    body { display: grid; place-items: center; padding: 2rem; background: var(--page); overflow: hidden; }
-    .stage { width: 26rem; height: min(56rem, calc(100dvh - 4rem)); min-height: 0; }
-    .app { height: 100%; min-height: 0; border-radius: 2.25rem; overflow-y: auto; box-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 30px 80px -20px rgb(0 0 0 / 25%); }
-    .bleed { display: block; position: absolute; inset: 0; z-index: -1; transform: scale(1.6); filter: blur(70px); opacity: 0.6; }
+    body { display: grid; place-items: center; height: 100dvh; padding: 2rem; background: var(--page); overflow: hidden; }
+    .app { width: 25.5rem; height: min(55rem, 100%); min-height: 0; border-radius: 2.75rem; overflow-y: auto; scrollbar-width: none; box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 12%)), 0 2px 6px rgb(0 0 0 / 6%), 0 32px 64px -24px light-dark(rgb(60 40 10 / 35%), rgb(0 0 0 / 70%)); }
+    /* The same blobs, stretched from the frame's shape to the window's: each
+       blob is as tall, relative to the window, as it is in the frame. */
+    .backdrop { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--paper); }
+    .backdrop .wash { inset: -8%; filter: blur(110px); }
+    .backdrop .blob { aspect-ratio: auto; height: calc(var(--size) * 0.4636%); }
+    .backdrop::after { content: ""; position: absolute; inset: 0; background: light-dark(rgb(255 255 255 / 22%), rgb(0 0 0 / 38%)); }
   }
 
-  /* Watercolor: soft blobs of each pollen's color, multiplied onto paper. */
-  .wash { position: absolute; inset: 0; z-index: -1; filter: blur(42px) saturate(1.1); pointer-events: none; }
-  .blob { position: absolute; aspect-ratio: 1; border-radius: 45% 55% 60% 40% / 50% 40% 60% 50%; mix-blend-mode: multiply; }
-  @media (prefers-color-scheme: dark) { .blob { mix-blend-mode: screen; filter: brightness(0.8); } }
+  /* Watercolor: soft blobs in the day's level colors, multiplied onto paper. */
+  .wash { position: absolute; inset: 0; z-index: -1; filter: blur(40px); pointer-events: none; }
+  .blob { position: absolute; width: calc(var(--size) * 1%); aspect-ratio: 1; border-radius: 45% 55% 60% 40% / 50% 40% 60% 50%; mix-blend-mode: multiply; }
+  @media (prefers-color-scheme: dark) { .wash { opacity: 0.6; } .blob { mix-blend-mode: screen; } }
 
   main { flex: 1; display: flex; flex-direction: column; padding-top: calc(4.5rem + env(safe-area-inset-top)); }
   main > p { margin: 1rem 0 0; }
   .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 12.5cqi, 3.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
 
   /* Each pollen type: a ring in four parts, one per level step. */
-  .rings { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: auto 0 0; padding: 2rem 0 0; list-style: none; }
-  .ring { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.4375rem; border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: 0.8125rem; line-height: 1; }
-  .ring svg { flex: none; width: 0.875rem; height: 0.875rem; overflow: visible; }
-  .ring path { fill: none; stroke-width: 7; stroke-linecap: butt; }
-  .ring .off { stroke: color-mix(in srgb, currentColor 20%, transparent); }
+  .rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; margin: auto 0 0; padding: 2rem 0 0; list-style: none; }
+  .ring { display: flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.4375rem; border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: 0.8125rem; line-height: 1; }
+  .ring svg { flex: none; width: 1rem; height: 1rem; overflow: visible; }
+  .ring path { fill: none; stroke-width: 5.5; stroke-linecap: round; }
+  .ring .off { stroke: var(--sand-a-6); }
 
   /* Footer: where you are and the way to settings. */
-  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: var(--tint-11); }
   .app-footer form { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-width: 0; }
   .place { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.25rem 0; cursor: pointer; }
-  .place:hover, .round-button:hover { color: var(--ink); }
+  .place:hover, .round-button:hover { color: var(--tint-12); }
   .place svg { flex: none; }
   .place select { appearance: none; field-sizing: content; min-width: 0; max-width: 16rem; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; cursor: pointer; }
   .place select:focus { outline: none; }
@@ -76,8 +86,7 @@ const STYLE = `
   .round-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
   /* Settings: grouped list, loosely after iOS Settings. */
-  .grouped .app { background: var(--grouped-bg); color: CanvasText; }
-  .grouped { --page: light-dark(#e3e3e8, #000); }
+  .grouped .app { background: var(--grouped-bg); }
   body.grouped { background: var(--grouped-bg); }
   @media (min-width: 36rem) and (min-height: 40rem) { body.grouped { background: var(--page); } }
   .grouped main { padding-top: 0; }
@@ -95,14 +104,14 @@ const STYLE = `
   .cell input { flex: none; margin: 0; }
   /* Safari 17.4+ draws a native switch. Elsewhere, draw one from the checkbox. */
   @supports not selector(::thumb) {
-    .cell input[switch] { appearance: none; position: relative; width: 3.1875rem; height: 1.9375rem; border-radius: 1rem; background: color-mix(in srgb, CanvasText 16%, transparent); transition: background-color 0.2s; cursor: pointer; }
+    .cell input[switch] { appearance: none; position: relative; width: 3.1875rem; height: 1.9375rem; border-radius: 1rem; background: var(--sand-a-5); transition: background-color 0.2s; cursor: pointer; }
     .cell input[switch]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 1.6875rem; height: 1.6875rem; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0003; transition: transform 0.2s; }
     .cell input[switch]:checked { background: var(--accent); }
     .cell input[switch]:checked::before { transform: translateX(1.25rem); }
     .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   }
-  .button.destructive { color: light-dark(#ff3b30, #ff453a); }
-  .button { display: block; width: 100%; padding: 0.6875rem 1rem; border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
+  .button.destructive { color: var(--red-11); }
+  .button { display: block; width: 100%; padding: 0.6875rem 1rem; border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--grass-11); font: inherit; text-align: center; cursor: pointer; }
   /* Cross-fade between pages with the browser's own view transitions. */
   @view-transition { navigation: auto; }
   @media (prefers-reduced-motion: reduce) {
@@ -136,10 +145,8 @@ function Document(
         <style innerHTML={unsafeHTML(STYLE)} />
       </head>
       <body class={handle.props.bodyClass}>
-        <div class="stage">
-          {handle.props.backdrop}
-          <div class="app">{handle.props.children}</div>
-        </div>
+        {handle.props.backdrop}
+        <div class="app">{handle.props.children}</div>
       </body>
     </html>
   );
@@ -157,7 +164,7 @@ export function ForecastPage(
     const { region, today, regions, noPollenChosen } = handle.props;
     const pollen = today?.pollen ?? [];
     const level = levelOf(pollen);
-    const blobs = washFor(pollen);
+    const blobs = washFor(today && !noPollenChosen ? level : 0);
     const wash = (
       <div class="wash" aria-hidden="true">
         {blobs.map((b, i) => (
@@ -167,9 +174,9 @@ export function ForecastPage(
             style={{
               left: `${b.x}%`,
               top: `${b.y}%`,
-              width: `${b.size * 1.6}%`,
+              "--size": b.size.toFixed(1),
               background: b.color,
-              opacity: b.opacity,
+              opacity: b.opacity.toFixed(2),
               transform: `translate(-50%, -50%) rotate(${b.turn}deg)`,
             }}
           />
@@ -178,7 +185,7 @@ export function ForecastPage(
     );
 
     return (
-      <Document title="Pollenvarsel" bodyClass={`home level-${level}`} backdrop={<div class="bleed">{wash}</div>}>
+      <Document title="Pollenvarsel" bodyClass={`home level-${level}`} backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}>
         {wash}
         <main>
           {!today ? (
@@ -208,7 +215,7 @@ export function ForecastPage(
                           key={i}
                           d={d}
                           class={i < p.distribution ? undefined : "off"}
-                          stroke={i < p.distribution ? POLLEN_COLOR[p.id] : undefined}
+                          stroke={i < p.distribution ? "var(--tint-ring)" : undefined}
                         />
                       ))}
                     </svg>
@@ -251,7 +258,7 @@ export function ForecastPage(
   };
 }
 
-const SEGMENTS = ringSegments(18, 28);
+const SEGMENTS = ringSegments(18, 30);
 
 // With JavaScript each switch saves on change, like iOS Settings, and the save
 // button is hidden. Without JavaScript the button stays.
