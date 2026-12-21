@@ -1,8 +1,8 @@
 import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
 import { LEVELS, NOT_AVAILABLE, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
-import { colorProperties, hex, lightDark } from "./colors.ts";
-import { LEVEL_HUES, levelOf, ringSegments, titleFor, washFor } from "./look.ts";
+import { colorProperties, hex, lightDark, type Hue } from "./colors.ts";
+import { LEVEL_HUES, levelOf, mix, moodOf, ringSegments, titleFor, washFor, type Mood } from "./look.ts";
 import { Icon } from "./icons.tsx";
 import { routes } from "./routes.ts";
 
@@ -15,12 +15,8 @@ const STYLE = `
     --tint-ring: var(--sand-9);
     --tint-11: var(--sand-11);
     --tint-12: var(--sand-12);
-    --muted: var(--sand-11);
-    --separator: var(--sand-a-6);
     --paper: ${lightDark("sand", 2, 1)};
     --page: ${lightDark("sand", 4, 2)};
-    --grouped-bg: ${lightDark("sand", 3, 1)};
-    --cell-bg: ${lightDark("sand", 1, 3)};
     --accent: var(--grass-9);
     --glass: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 8%));
     color-scheme: light dark;
@@ -33,7 +29,7 @@ const STYLE = `
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   a { color: inherit; }
-  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --paper: var(--${hue}-2); --edge-top: ${lightDark(hue, 7, 6)}; --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
+  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
   .js .save { display: none; }
 
@@ -42,15 +38,17 @@ const STYLE = `
      same painting, blown up and blurred to fill the screen, the way a music
      player fills the screen with its cover art. */
   body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--tint-12); }
+  /* Set here, not on :root, so they follow the day's text color on <body>. */
+  body { --muted: color-mix(in srgb, var(--tint-12) 68%, transparent); --line: color-mix(in srgb, var(--tint-12) 22%, transparent); }
 
   /* Safari on iPhone paints the status bar and the strip under the address
      bar flat, in the body's background color; it can't show the painting or
      a gradient there. So the paint fades into that one color at both edges,
      and the bars read as part of the picture. */
-  body.home { background: var(--edge-top); }
+  body.painted { background: var(--edge-top); }
   .app::before, .app::after { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none; }
-  .home .app::before { top: 0; height: calc(env(safe-area-inset-top) + 4rem); background: linear-gradient(var(--edge-top), transparent); }
-  .home .app::after { bottom: 0; height: calc(env(safe-area-inset-bottom) + 16rem); background: linear-gradient(transparent, color-mix(in srgb, var(--edge-top) 20%, transparent) 30%, color-mix(in srgb, var(--edge-top) 60%, transparent) 60%, color-mix(in srgb, var(--edge-top) 90%, transparent) 85%, var(--edge-top)); }
+  .painted .app::before { top: 0; height: calc(env(safe-area-inset-top) + 4rem); background: linear-gradient(var(--edge-top), transparent); }
+  .painted .app::after { bottom: 0; height: calc(env(safe-area-inset-bottom) + 16rem); background: linear-gradient(transparent, color-mix(in srgb, var(--edge-top) 20%, transparent) 30%, color-mix(in srgb, var(--edge-top) 60%, transparent) 60%, color-mix(in srgb, var(--edge-top) 90%, transparent) 85%, var(--edge-top)); }
   .app { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left)); background: var(--paper); overflow: hidden; }
   .backdrop { display: none; }
   @media (min-width: 36rem) and (min-height: 40rem) {
@@ -58,8 +56,8 @@ const STYLE = `
     .app { width: 25.5rem; height: min(55rem, 100%); min-height: 0; border-radius: 2.75rem; overflow-y: auto; scrollbar-width: none; box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 12%)), 0 2px 6px rgb(0 0 0 / 6%), 0 32px 64px -24px light-dark(rgb(60 40 10 / 35%), rgb(0 0 0 / 70%)); }
     /* The same blobs, stretched from the frame's shape to the window's: each
        blob is as tall, relative to the window, as it is in the frame. */
-    body.home { background: var(--paper); }
-    .home .app::before, .home .app::after { display: none; }
+    body.painted { background: var(--paper); }
+    .painted .app::before, .painted .app::after { display: none; }
     .backdrop { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--paper); }
     .backdrop .wash { inset: -8%; filter: blur(110px); }
     .backdrop .blob { aspect-ratio: auto; height: calc(var(--size) * 0.4636%); }
@@ -105,36 +103,29 @@ const STYLE = `
     .app-footer { padding-top: 0.75rem; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   }
 
-  /* Settings: grouped list, loosely after iOS Settings, in the day's color:
-     the same color as the top of the home screen, so going back and forth
-     is a soft cross-fade, and frosted cells like the pollen chips. */
-  .grouped { --grouped-bg: var(--edge-top); --cell-bg: var(--glass); --muted: color-mix(in srgb, var(--tint-12) 68%, transparent); --separator: color-mix(in srgb, var(--tint-12) 14%, transparent); --accent: var(--tint-11); }
-  .grouped .app { background: var(--grouped-bg); }
-  body.grouped { background: var(--grouped-bg); }
-  .grouped .cells, .grouped .button, .grouped .round-button { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  .grouped main { padding-top: 0; }
+  /* Settings: the same painting as home, softened, with a serif title and
+     the pollen as chips you tap on and off, like the ones on the home screen. */
+  .settings .wash { opacity: 0.55; }
+  .settings main { padding-top: 0; }
   .nav-bar { display: flex; align-items: center; min-height: 2.75rem; padding-top: calc(0.75rem + env(safe-area-inset-top)); }
-  .grouped .round-button { width: 2.25rem; height: 2.25rem; margin: 0; background: var(--cell-bg); }
-  .large-title { font-size: 2.125rem; font-weight: 700; letter-spacing: 0.01em; margin: 0.25rem 0 1.25rem; }
-  .group { margin: 0 0 2rem; padding: 0; border: 0; min-width: 0; }
-  .group-header { padding: 0 1rem 0.375rem; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
-  .group-footer { margin: 0; padding: 0.375rem 1rem 0; font-size: 0.8125rem; color: var(--muted); }
-  .group-footer a { color: inherit; }
-  .cells { margin: 0; padding: 0; list-style: none; background: var(--cell-bg); border-radius: var(--radius); overflow: hidden; }
-  .cell { position: relative; }
-  .cell + .cell::before { content: ""; position: absolute; top: 0; left: 1rem; right: 0; border-top: 0.5px solid var(--separator); }
-  .cell label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding: 0.375rem 1rem; cursor: pointer; }
-  .cell input { flex: none; margin: 0; }
-  /* Safari 17.4+ draws a native switch. Elsewhere, draw one from the checkbox. */
-  @supports not selector(::thumb) {
-    .cell input[switch] { appearance: none; position: relative; width: 3.1875rem; height: 1.9375rem; border-radius: 1rem; background: color-mix(in srgb, var(--tint-12) 16%, transparent); transition: background-color 0.2s; cursor: pointer; }
-    .cell input[switch]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 1.6875rem; height: 1.6875rem; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0003; transition: transform 0.2s; }
-    .cell input[switch]:checked { background: var(--accent); }
-    .cell input[switch]:checked::before { transform: translateX(1.25rem); }
-    .cell input[switch]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  }
-  .button.destructive { color: var(--red-11); }
-  .button { display: block; width: 100%; padding: 0.6875rem 1rem; border: 0; border-radius: var(--radius); background: var(--cell-bg); color: var(--accent); font: inherit; text-align: center; cursor: pointer; }
+  .settings .round-button { width: 2.25rem; height: 2.25rem; margin: 0 0 0 -0.25rem; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .page-title { margin: 2rem 0 0.75rem; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.25rem, 11cqi, 3rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; }
+  .choose { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .lede { float: left; width: 100%; margin: 0 0 1.25rem; padding: 0; color: var(--muted); text-wrap: pretty; }
+  .chips { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .chip { display: flex; align-items: center; gap: 0.625rem; padding: 0.6875rem 0.875rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color 0.2s, box-shadow 0.2s; }
+  .chip:has(:checked) { background: var(--glass); box-shadow: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .chip:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+  .tick { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); transition: background-color 0.2s; }
+  .tick svg { opacity: 0; transition: opacity 0.2s; }
+  .chip:has(:checked) .tick { background: var(--tint-12); box-shadow: none; color: var(--paper); }
+  .chip:has(:checked) .tick svg { opacity: 1; }
+  .pill-button { margin-top: 1rem; padding: 0.6875rem 1.25rem; border: 0; border-radius: 999px; background: var(--tint-12); color: var(--paper); font: inherit; cursor: pointer; }
+  .settings-foot { margin-top: auto; padding: 2.5rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: var(--muted); }
+  .settings-foot p { margin: 0.25rem 0 0; text-wrap: pretty; }
+  .settings-foot form { margin: 0 0 1.5rem; }
+  .link-button { padding: 0; border: 0; background: none; color: var(--tint-12); font: inherit; font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.2em; cursor: pointer; }
+  .link-button:hover { text-decoration-color: currentColor; }
   /* Cross-fade between pages with the browser's own view transitions. */
   @view-transition { navigation: auto; }
   @media (prefers-reduced-motion: reduce) {
@@ -158,6 +149,8 @@ function Document(
   handle: Handle<{
     title: string;
     bodyClass?: string;
+    /** Custom properties for the day's mixed colors. */
+    bodyStyle?: Record<string, string>;
     /** Status bar color in light and dark, for browsers that still read theme-color. */
     themeColor?: [light: string, dark: string];
     backdrop?: RemixNode;
@@ -180,7 +173,7 @@ function Document(
         <script innerHTML={unsafeHTML(ENHANCE_HEAD)} />
         <style innerHTML={unsafeHTML(STYLE)} />
       </head>
-      <body class={handle.props.bodyClass}>
+      <body class={handle.props.bodyClass} style={handle.props.bodyStyle}>
         {handle.props.backdrop}
         <div class="app">{handle.props.children}</div>
       </body>
@@ -199,14 +192,16 @@ export function ForecastPage(
   return () => {
     const { region, today, regions, noPollenChosen } = handle.props;
     const pollen = today?.pollen ?? [];
-    const level = levelOf(pollen);
-    const wash = <Wash level={today && !noPollenChosen ? level : 0} />;
+    const mood = moodOf(today && !noPollenChosen ? pollen : []);
+    const { level } = mood;
+    const wash = <Wash mood={mood} />;
 
     return (
       <Document
         title="Pollenvarsel"
-        bodyClass={`home level-${level}`}
-        themeColor={themeColor(level)}
+        bodyClass={`home painted level-${level}`}
+        bodyStyle={moodStyle(mood)}
+        themeColor={themeColor(mood)}
         backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}
       >
         {wash}
@@ -227,7 +222,7 @@ export function ForecastPage(
             <>
               <h1 class="title">{titleFor(level, today.date)}</h1>
               <p class="visually-hidden">
-                {LEVELS[level]} pollenspredning i {region.name}, {formatDate(today.date)}.
+                {LEVELS[levelOf(pollen)]} pollenspredning i {region.name}, {formatDate(today.date)}.
               </p>
               <ul class="rings" aria-label="Pollentyper">
                 {pollen.map((p) => (
@@ -283,16 +278,43 @@ export function ForecastPage(
 
 const SEGMENTS = ringSegments(18, 30);
 
-/** Status bar colors for a level, for browsers that read theme-color. */
-function themeColor(level: number): [string, string] {
-  return [hex(LEVEL_HUES[level][0], 7, "light"), hex(LEVEL_HUES[level][0], 6, "dark")];
+/** The two color steps a day sits between, and how far towards the upper. */
+function between(mood: Mood): [lo: Hue, hi: Hue, share: number] {
+  const lo = Math.floor(mood.color);
+  const hi = Math.min(4, lo + 1);
+  return [LEVEL_HUES[lo][0], LEVEL_HUES[hi][0], mood.color - lo];
 }
 
-/** The watercolor painting for a level, 0–4. */
-function Wash(handle: Handle<{ level: number }>) {
+/** The paper and edge colors for a day, mixed between its two color steps. */
+function moodStyle(mood: Mood): Record<string, string> {
+  const [lo, hi, share] = between(mood);
+  return {
+    "--paper": mix(lightDark(hi, 2, 2), lightDark(lo, 2, 2), share),
+    "--edge-top": mix(lightDark(hi, 7, 6), lightDark(lo, 7, 6), share),
+  };
+}
+
+/** Status bar colors for a day, for browsers that read theme-color. */
+function themeColor(mood: Mood): [string, string] {
+  const [lo, hi, share] = between(mood);
+  return [
+    mixHex(hex(hi, 7, "light"), hex(lo, 7, "light"), share),
+    mixHex(hex(hi, 6, "dark"), hex(lo, 6, "dark"), share),
+  ];
+}
+
+function mixHex(a: string, b: string, share: number): string {
+  const channel = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(channel(a, i) * share + channel(b, i) * (1 - share)).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** The watercolor painting for a day. */
+function Wash(handle: Handle<{ mood: Mood }>) {
   return () => (
     <div class="wash" aria-hidden="true">
-      {washFor(handle.props.level).map((b, i) => (
+      {washFor(handle.props.mood).map((b, i) => (
         <div
           key={i}
           class="blob"
@@ -310,7 +332,7 @@ function Wash(handle: Handle<{ level: number }>) {
   );
 }
 
-// With JavaScript each switch saves on change, like iOS Settings, and the save
+// With JavaScript each choice saves on change, and the save
 // button is hidden. Without JavaScript the button stays.
 const ENHANCE_SETTINGS = `
   document.addEventListener("change", function (event) {
@@ -320,22 +342,20 @@ const ENHANCE_SETTINGS = `
   });
 `;
 
-// The HTML `switch` attribute (Safari 17.4+) is missing from Remix's input types.
-// Browsers without it get a CSS-drawn switch; role="switch" tells screen readers in both.
-const SWITCH = { switch: true, role: "switch" } as {};
-
-export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; level: number }>) {
+export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Mood }>) {
   return () => (
     <Document
       title="Innstillinger – Pollenvarsel"
-      bodyClass={`grouped level-${handle.props.level}`}
-      themeColor={themeColor(handle.props.level)}
+      bodyClass={`settings painted level-${handle.props.mood.level}`}
+      bodyStyle={moodStyle(handle.props.mood)}
+      themeColor={themeColor(handle.props.mood)}
       backdrop={
         <div class="backdrop" aria-hidden="true">
-          <Wash level={handle.props.level} />
+          <Wash mood={handle.props.mood} />
         </div>
       }
     >
+      <Wash mood={handle.props.mood} />
       <nav class="nav-bar">
         <a class="round-button" href={routes.home.href()}>
           <Icon name="caretLeft" size={20} />
@@ -343,43 +363,48 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; level: nu
         </a>
       </nav>
       <main>
-        <h1 class="large-title">Innstillinger</h1>
+        <h1 class="page-title">Innstillinger</h1>
         <form method="post" action={routes.saveSettings.href()}>
-          <fieldset class="group">
-            <legend class="group-header">Pollentyper</legend>
-            <ul class="cells">
+          <fieldset class="choose">
+            <legend class="lede">Hvilke pollen nyser du av? Dagens farge regnes ut fra dem du velger.</legend>
+            <ul class="chips">
               {POLLEN_TYPES.map((type) => (
-                <li key={type.id} class="cell">
-                  <label>
-                    {type.name}
+                <li key={type.id}>
+                  <label class="chip">
                     <input
                       type="checkbox"
-                      {...SWITCH}
+                      class="visually-hidden"
                       name="pollen"
                       value={type.id}
                       checked={handle.props.pollen.includes(type.id)}
                     />
+                    <span class="tick">
+                      <Icon name="check" size={12} />
+                    </span>
+                    {type.name}
                   </label>
                 </li>
               ))}
             </ul>
           </fieldset>
-          <div class="group save">
-            <button type="submit" class="button">
+          <div class="save">
+            <button type="submit" class="pill-button">
               Lagre
             </button>
           </div>
         </form>
-        <form method="post" action={routes.resetSettings.href()} class="group">
-          <button type="submit" class="button destructive">
-            Tilbakestill til standard
-          </button>
-          <p class="group-footer">Glemmer valgt område og pollentyper.</p>
-        </form>
-        <p class="group-footer">
-          Pollenvarsel fra <a href="https://www.naaf.no/pollenvarsel">Norges Astma- og Allergiforbund</a> på vegne
-          av Helsedirektoratet. Dataene her er foreløpig eksempeldata.
-        </p>
+        <footer class="settings-foot">
+          <form method="post" action={routes.resetSettings.href()}>
+            <button type="submit" class="link-button">
+              Tilbakestill til standard
+            </button>
+            <p>Glemmer valgt område og pollentyper.</p>
+          </form>
+          <p>
+            Pollenvarsel fra <a href="https://www.naaf.no/pollenvarsel">Norges Astma- og Allergiforbund</a> på vegne av
+            Helsedirektoratet. Dataene her er foreløpig eksempeldata.
+          </p>
+        </footer>
       </main>
       <script innerHTML={unsafeHTML(ENHANCE_SETTINGS)} />
     </Document>

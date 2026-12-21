@@ -15,6 +15,10 @@ import {
   orangeDark,
   crimson,
   crimsonDark,
+  olive,
+  oliveDark,
+  yellow,
+  yellowDark,
   red,
   redDark,
   sand,
@@ -42,9 +46,11 @@ const SCALES: Record<string, [light: Scale, dark: Scale]> = {
   tomato: [tomato, tomatoDark],
   red: [red, redDark],
   crimson: [crimson, crimsonDark],
+  olive: [olive, oliveDark],
+  yellow: [yellow, yellowDark],
 };
 
-export type Hue = "sky" | "teal" | "grass" | "amber" | "orange" | "tomato" | "red" | "crimson";
+export type Hue = "sand" | "olive" | "sky" | "teal" | "grass" | "amber" | "yellow" | "orange" | "tomato" | "red" | "crimson";
 
 /** Every scale as custom properties, for the page's :root. */
 export function colorProperties(): string {
@@ -58,13 +64,13 @@ export function colorProperties(): string {
 }
 
 /** One step in light mode and another in dark, where the two need to differ. */
-export function lightDark(hue: Hue | "sand" | "sand-a", lightStep: number, darkStep: number): string {
+export function lightDark(hue: Hue | "sand-a", lightStep: number, darkStep: number): string {
   const [light, dark] = SCALES[hue];
   return `light-dark(${Object.values(light)[lightStep - 1]}, ${Object.values(dark)[darkStep - 1]})`;
 }
 
 /** The plain hex value of one step, for places CSS can't reach, like <meta name="theme-color">. */
-export function hex(hue: Hue | "sand", step: number, mode: "light" | "dark"): string {
+export function hex(hue: Hue, step: number, mode: "light" | "dark"): string {
   const [light, dark] = SCALES[hue];
   return Object.values(mode === "light" ? light : dark)[step - 1];
 }
