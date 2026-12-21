@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { LEVELS, POLLEN_TYPES, type Pollen } from "../app/naaf.ts";
-import { levelOf, ringSegments, titleFor, washFor } from "../app/look.ts";
+import { levelOf, moodOf, ringSegments, titleFor, washFor } from "../app/look.ts";
 
 function day(levels: Partial<Record<string, number>>): Pollen[] {
   return POLLEN_TYPES.map((t) => {
@@ -21,18 +21,35 @@ test("title stays the same through a day and fits the level", () => {
   assert.notEqual(titleFor(0, "2027-04-20"), titleFor(4, "2027-04-20"));
 });
 
-test("a worse day gives a heavier wash", () => {
-  const weight = (level: number) => washFor(level).reduce((sum, b) => sum + b.size * b.opacity, 0);
-  for (let level = 1; level <= 4; level++) {
-    assert.ok(weight(level - 1) < weight(level), `level ${level - 1} < level ${level}`);
+test("one pollen alone scores its own level", () => {
+  for (let level = 0; level <= 3; level++) {
+    assert.equal(moodOf(day({ bjork: level })).color, level);
   }
 });
 
-test("color follows the level, not the pollen type", () => {
-  for (let level = 0; level < 4; level++) {
-    assert.notEqual(washFor(level)[0].color, washFor(level + 1)[0].color);
-  }
-  assert.deepEqual(washFor(9), washFor(4));
+test("more pollen add up", () => {
+  const one = moodOf(day({ bjork: 4 }));
+  const four = moodOf(day({ or: 4, salix: 4, bjork: 4, gress: 4 }));
+  assert.ok(four.score > one.score + 1, `${four.score} vs ${one.score}`);
+  assert.ok(one.color < 4, "a single 4 is not yet full red");
+  assert.equal(four.color, 4);
+  assert.equal(moodOf(day({ or: 1, salix: 1, bjork: 1 })).color, 2);
+  const mixed = moodOf(day({ or: 1, salix: 2, bjork: 3 })).color;
+  assert.ok(mixed > 3 && mixed < 4, `mixed sits between steps: ${mixed}`);
+});
+
+test("a worse day gives a heavier wash", () => {
+  const weight = (pollen: Pollen[]) => washFor(moodOf(pollen)).reduce((sum, b) => sum + b.size * b.opacity, 0);
+  assert.ok(weight(day({})) < weight(day({ or: 1 })));
+  assert.ok(weight(day({ or: 1 })) < weight(day({ bjork: 3 })));
+  assert.ok(weight(day({ bjork: 4 })) < weight(day({ or: 4, salix: 4, bjork: 4, gress: 4 })));
+});
+
+test("between two steps the paint is mixed", () => {
+  const whole = washFor(moodOf(day({ bjork: 2 })));
+  assert.ok(whole.every((b) => !b.color.includes("color-mix")));
+  const mixed = washFor(moodOf(day({ or: 2, bjork: 2 })));
+  assert.ok(mixed.some((b) => b.color.includes("color-mix")));
 });
 
 test("a ring has four segments", () => {
