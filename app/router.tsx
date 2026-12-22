@@ -6,6 +6,7 @@ import { describe, findRegion, REGIONS, todayIn } from "./naaf.ts";
 import { findRegionId, resolveRegion } from "./location.ts";
 import { moodOf } from "./look.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
+import { parseListStyle } from "./pollen-list.tsx";
 import { routes } from "./routes.ts";
 import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
@@ -42,6 +43,7 @@ export function createApp(env: Env) {
           today={today && { ...today, pollen, description: describe(pollen) }}
           regions={REGIONS}
           noPollenChosen={settings.pollen.length === 0}
+          listStyle={parseListStyle(new URL(request.url).searchParams.get("liste"))}
         />,
         { headers: NO_STORE }
       );
@@ -57,7 +59,7 @@ export function createApp(env: Env) {
     if (!form) return new Response("Bad request", { status: 400 });
     const region = findRegionId(String(form.get("region") ?? ""));
     const settings = readSettings(request.headers.get("Cookie"));
-    const response = redirect(routes.home.href(), 303);
+    const response = redirect(`${routes.home.href()}?liste=${parseListStyle(form.get("liste"))}`, 303);
     if (region) response.headers.append("Set-Cookie", settingsCookie({ ...settings, region }));
     return response;
   });

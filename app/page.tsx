@@ -1,9 +1,10 @@
 import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
-import { LEVELS, NOT_AVAILABLE, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
+import { LEVELS, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
 import { colorProperties, hex, lightDark, type Hue } from "./colors.ts";
-import { LEVEL_HUES, levelOf, mix, moodOf, ringSegments, titleFor, washFor, type Mood } from "./look.ts";
+import { LEVEL_HUES, levelOf, mix, moodOf, titleFor, washFor, type Mood } from "./look.ts";
 import { Icon } from "./icons.tsx";
+import { LIST_STYLES, POLLEN_LIST_STYLE, PollenList, type ListStyle } from "./pollen-list.tsx";
 import { routes } from "./routes.ts";
 
 const STYLE = `
@@ -12,7 +13,6 @@ const STYLE = `
     --pad: 1.25rem;
     --radius: 10px;
     /* Text takes the day's hue (Radix step 12 and 11); plain pages stay sand. */
-    --tint-ring: var(--sand-9);
     --tint-11: var(--sand-11);
     --tint-12: var(--sand-12);
     --paper: ${lightDark("sand", 2, 1)};
@@ -29,7 +29,7 @@ const STYLE = `
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   a { color: inherit; }
-  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --tint-ring: var(--${hue}-11); --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
+  ${LEVEL_HUES.map(([hue], level) => `.level-${level} { --tint-11: var(--${hue}-11); --tint-12: var(--${hue}-12); }`).join("\n  ")}
   .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
   .js .save { display: none; }
 
@@ -39,7 +39,7 @@ const STYLE = `
      player fills the screen with its cover art. */
   body { min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--tint-12); }
   /* Set here, not on :root, so they follow the day's text color on <body>. */
-  body { --muted: color-mix(in srgb, var(--tint-12) 68%, transparent); --line: color-mix(in srgb, var(--tint-12) 22%, transparent); }
+  body { --muted: color-mix(in srgb, var(--tint-12) 88%, transparent); --line: color-mix(in srgb, var(--tint-12) 22%, transparent); }
 
   /* Safari on iPhone paints the status bar and the strip under the address
      bar flat, in the body's background color; it can't show the painting or
@@ -73,25 +73,23 @@ const STYLE = `
   main > p { margin: 1rem 0 0; }
   .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 12.5cqi, 3.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
 
-  /* Each pollen type: a ring in four parts, one per level step. */
-  .rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; margin: auto 0 0; padding: 2rem 0 0; list-style: none; }
-  .ring { display: flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.4375rem; border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: 0.8125rem; line-height: 1; }
-  .ring svg { flex: none; width: 1rem; height: 1rem; overflow: visible; }
-  .ring path { fill: none; stroke-width: 5.5; stroke-linecap: round; }
-  .ring .off { stroke: var(--sand-a-6); }
+  ${POLLEN_LIST_STYLE}
+  /* Draft only: switch between the pollen lists. */
+  .compare { position: absolute; top: calc(0.75rem + env(safe-area-inset-top)); right: max(var(--pad), env(safe-area-inset-right)); display: flex; font-size: 0.8125rem; }
+  .compare a { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; text-decoration: none; }
+  .compare a[aria-current] { font-weight: 700; text-decoration: underline; text-underline-offset: 0.3em; }
 
   /* Footer: where you are and the way to settings. */
-  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: var(--tint-11); }
+  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0 calc(0.75rem + env(safe-area-inset-bottom)); font-size: 0.9375rem; color: var(--tint-12); }
   .app-footer form { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-width: 0; }
-  .place { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.25rem 0; cursor: pointer; }
-  .place:hover, .round-button:hover { color: var(--tint-12); }
+  .place { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; min-height: 2.75rem; cursor: pointer; }
   .place svg { flex: none; }
   .place select { appearance: none; field-sizing: content; min-width: 0; max-width: 16rem; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; cursor: pointer; }
   .place select:focus { outline: none; }
   .place:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
   .place option { color: CanvasText; background: Canvas; }
   .app-footer .save { font: inherit; }
-  .round-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-right: -0.375rem; border-radius: 50%; color: inherit; }
+  .round-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin-right: -0.75rem; border-radius: 50%; color: inherit; }
   .round-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
   /* A phone on its side: little height, so less air above the title and the
@@ -99,8 +97,7 @@ const STYLE = `
   @media (orientation: landscape) and (max-height: 32rem) {
     main { padding-top: calc(1.75rem + env(safe-area-inset-top)); }
     .title { max-width: 20ch; font-size: clamp(2rem, 11vh, 3rem); }
-    .rings { grid-template-columns: repeat(6, minmax(0, 1fr)); padding-top: 1.25rem; }
-    .app-footer { padding-top: 0.75rem; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    .app-footer { padding-top: 0.25rem; padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
   }
 
   /* Settings: the same painting as home, softened, with a serif title and
@@ -108,10 +105,10 @@ const STYLE = `
   .settings .wash { opacity: 0.55; }
   .settings main { padding-top: 0; }
   .nav-bar { display: flex; align-items: center; min-height: 2.75rem; padding-top: calc(0.75rem + env(safe-area-inset-top)); }
-  .settings .round-button { width: 2.25rem; height: 2.25rem; margin: 0 0 0 -0.25rem; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .settings .round-button { margin: 0 0 0 -0.25rem; background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .page-title { margin: 2rem 0 0.75rem; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.25rem, 11cqi, 3rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; }
   .choose { margin: 0; padding: 0; border: 0; min-width: 0; }
-  .lede { float: left; width: 100%; margin: 0 0 1.25rem; padding: 0; color: var(--muted); text-wrap: pretty; }
+  .lede { float: left; width: 100%; margin: 0 0 1.25rem; padding: 0; color: var(--tint-12); text-wrap: pretty; }
   .chips { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
   .chip { display: flex; align-items: center; gap: 0.625rem; padding: 0.6875rem 0.875rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color 0.2s, box-shadow 0.2s; }
   .chip:has(:checked) { background: var(--glass); box-shadow: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
@@ -187,10 +184,11 @@ export function ForecastPage(
     today: Day | undefined;
     regions: { id: string; name: string }[];
     noPollenChosen: boolean;
+    listStyle: ListStyle;
   }>
 ) {
   return () => {
-    const { region, today, regions, noPollenChosen } = handle.props;
+    const { region, today, regions, noPollenChosen, listStyle } = handle.props;
     const pollen = today?.pollen ?? [];
     const mood = moodOf(today && !noPollenChosen ? pollen : []);
     const { level } = mood;
@@ -205,11 +203,18 @@ export function ForecastPage(
         backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}
       >
         {wash}
+        <nav class="compare" aria-label="Sammenlign pollenlister">
+          {LIST_STYLES.map((style, i) => (
+            <a key={style} href={`/?liste=${style}`} aria-current={style === listStyle ? "page" : undefined}>
+              {i + 1}
+            </a>
+          ))}
+        </nav>
         <main>
           {!today ? (
             <>
               <h1 class="title">Varselet tar en pause</h1>
-              <p>{NOT_AVAILABLE}</p>
+              <p>Det finnes ikke noe varsel for i dag. Utenom pollensesongen er det helt vanlig.</p>
             </>
           ) : noPollenChosen ? (
             <>
@@ -224,32 +229,16 @@ export function ForecastPage(
               <p class="visually-hidden">
                 {LEVELS[levelOf(pollen)]} pollenspredning i {region.name}, {formatDate(today.date)}.
               </p>
-              <ul class="rings" aria-label="Pollentyper">
-                {pollen.map((p) => (
-                  <li key={p.id} class="ring">
-                    <svg viewBox="-22 -22 44 44" aria-hidden="true">
-                      {SEGMENTS.map((d, i) => (
-                        <path
-                          key={i}
-                          d={d}
-                          class={i < p.distribution ? undefined : "off"}
-                          stroke={i < p.distribution ? "var(--tint-ring)" : undefined}
-                        />
-                      ))}
-                    </svg>
-                    {p.name}
-                    <span class="visually-hidden">: {p.description}</span>
-                  </li>
-                ))}
-              </ul>
+              <PollenList pollen={pollen} style={listStyle} />
             </>
           )}
         </main>
 
         <footer class="app-footer">
           <form method="post" action={routes.saveRegion.href()}>
+            <input type="hidden" name="liste" value={listStyle} />
             <label class="place">
-              <Icon name="mapPin" size={15} />
+              <Icon name="mapPin" size={17} />
               <span class="visually-hidden">Område</span>
               <select id="region" name="region" aria-describedby="region-hint">
                 {regions.map((r) => (
@@ -266,7 +255,7 @@ export function ForecastPage(
             </button>
           </form>
           <a href={routes.settings.href()} class="round-button">
-            <Icon name="gear" size={18} />
+            <Icon name="gear" size={20} />
             <span class="visually-hidden">Innstillinger</span>
           </a>
         </footer>
@@ -275,8 +264,6 @@ export function ForecastPage(
     );
   };
 }
-
-const SEGMENTS = ringSegments(18, 30);
 
 /** The two color steps a day sits between, and how far towards the upper. */
 function between(mood: Mood): [lo: Hue, hi: Hue, share: number] {
@@ -333,12 +320,30 @@ function Wash(handle: Handle<{ mood: Mood }>) {
 }
 
 // With JavaScript each choice saves on change, and the save
-// button is hidden. Without JavaScript the button stays.
+// button is hidden. Without JavaScript the button stays. After a save the page
+// is fetched again for its new colors, and the old painting fades into the new.
 const ENHANCE_SETTINGS = `
-  document.addEventListener("change", function (event) {
+  var latest = 0;
+  document.addEventListener("change", async function (event) {
     var input = event.target;
     if (!(input instanceof HTMLInputElement) || input.name !== "pollen" || !input.form) return;
-    fetch(input.form.action, { method: "POST", body: new FormData(input.form), redirect: "manual" });
+    var turn = ++latest;
+    await fetch(input.form.action, { method: "POST", body: new FormData(input.form), redirect: "manual" });
+    if (turn !== latest) return;
+    var response = await fetch(location.href);
+    if (!response.ok) return;
+    var next = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (turn !== latest) return;
+    document.body.className = next.body.className;
+    document.body.style.cssText = next.body.style.cssText;
+    var fresh = next.querySelectorAll(".wash");
+    document.querySelectorAll(".wash:not(.leaving)").forEach(function (old, i) {
+      var wash = document.importNode(fresh[i], true);
+      old.classList.add("leaving");
+      old.after(wash);
+      wash.animate([{ opacity: 0 }, {}], 500);
+      old.animate([{}, { opacity: 0 }], 500).onfinish = function () { old.remove(); };
+    });
   });
 `;
 
@@ -366,7 +371,7 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Moo
         <h1 class="page-title">Innstillinger</h1>
         <form method="post" action={routes.saveSettings.href()}>
           <fieldset class="choose">
-            <legend class="lede">Hvilke pollen nyser du av? Dagens farge regnes ut fra dem du velger.</legend>
+            <legend class="lede">Hva nyser du av? Varselet og fargen følger det du velger.</legend>
             <ul class="chips">
               {POLLEN_TYPES.map((type) => (
                 <li key={type.id}>
@@ -396,13 +401,13 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Moo
         <footer class="settings-foot">
           <form method="post" action={routes.resetSettings.href()}>
             <button type="submit" class="link-button">
-              Tilbakestill til standard
+              Nullstill innstillingene
             </button>
-            <p>Glemmer valgt område og pollentyper.</p>
+            <p>Viser alle pollentyper og finner området ditt på nytt.</p>
           </form>
           <p>
             Pollenvarsel fra <a href="https://www.naaf.no/pollenvarsel">Norges Astma- og Allergiforbund</a> på vegne av
-            Helsedirektoratet. Dataene her er foreløpig eksempeldata.
+            Helsedirektoratet. Foreløpig viser vi eksempeldata, ikke dagens varsel.
           </p>
         </footer>
       </main>
@@ -416,7 +421,10 @@ export function ErrorPage() {
     <Document title="Pollenvarsel">
       <main>
         <h1 class="title">Noe kom på tverke</h1>
-        <p>Fikk ikke hentet pollenvarselet akkurat nå. Prøv igjen om litt.</p>
+        <p>Vi fikk ikke hentet pollenvarselet.</p>
+        <p>
+          <a href={routes.home.href()}>Prøv igjen</a>
+        </p>
       </main>
     </Document>
   );
