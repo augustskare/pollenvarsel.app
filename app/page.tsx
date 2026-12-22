@@ -73,10 +73,10 @@ const STYLE = `
   .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 12.5cqi, 3.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
 
   /* The forecast for each pollen type, said in one sentence. */
-  .say { max-width: 34ch; margin: auto 0 0; padding: 2rem 0 0.5rem; font-size: 0.9375rem; text-wrap: balance; }
+  .say { max-width: 34ch; margin: auto 0 0; padding: 2rem 0 0.5rem; font-size: 0.9375rem; font-weight: 300; color: color-mix(in srgb, var(--tint-12) 83%, transparent); text-wrap: balance; }
 
   /* Footer: where you are and the way to settings. */
-  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0 calc(0.75rem + env(safe-area-inset-bottom)); font-size: 0.9375rem; color: var(--tint-12); }
+  .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0 calc(0.75rem + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: var(--muted); }
   .app-footer form { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-width: 0; }
   .place { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; min-height: 2.75rem; cursor: pointer; }
   .place svg { flex: none; }
@@ -226,7 +226,7 @@ export function ForecastPage(
         <footer class="app-footer">
           <form method="post" action={routes.saveRegion.href()}>
             <label class="place">
-              <Icon name="mapPin" size={17} />
+              <Icon name="mapPin" size={15} />
               <span class="visually-hidden">Område</span>
               <select id="region" name="region" aria-describedby="region-hint">
                 {regions.map((r) => (
