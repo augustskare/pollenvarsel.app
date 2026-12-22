@@ -2,9 +2,8 @@ import { unsafeHTML, type Handle, type RemixNode } from "remix/component";
 
 import { LEVELS, POLLEN_TYPES, type Day, type NaafPollenKey, type Region } from "./naaf.ts";
 import { colorProperties, hex, lightDark, type Hue } from "./colors.ts";
-import { LEVEL_HUES, levelOf, mix, moodOf, titleFor, washFor, type Mood } from "./look.ts";
+import { LEVEL_HUES, levelOf, mix, moodOf, sayPollen, titleFor, washFor, type Mood } from "./look.ts";
 import { Icon } from "./icons.tsx";
-import { LIST_STYLES, POLLEN_LIST_STYLE, PollenList, type ListStyle } from "./pollen-list.tsx";
 import { routes } from "./routes.ts";
 
 const STYLE = `
@@ -70,14 +69,11 @@ const STYLE = `
   @media (prefers-color-scheme: dark) { .wash { opacity: 0.6; } .blob { mix-blend-mode: screen; } }
 
   main { flex: 1; display: flex; flex-direction: column; padding-top: calc(4.5rem + env(safe-area-inset-top)); }
-  main > p { margin: 1rem 0 0; }
+  main > p:not(.say) { margin: 1rem 0 0; }
   .title { margin: 0; max-width: 14ch; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 12.5cqi, 3.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
 
-  ${POLLEN_LIST_STYLE}
-  /* Draft only: switch between the pollen lists. */
-  .compare { position: absolute; top: calc(0.75rem + env(safe-area-inset-top)); right: max(var(--pad), env(safe-area-inset-right)); display: flex; font-size: 0.8125rem; }
-  .compare a { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; text-decoration: none; }
-  .compare a[aria-current] { font-weight: 700; text-decoration: underline; text-underline-offset: 0.3em; }
+  /* The forecast for each pollen type, said in one sentence. */
+  .say { max-width: 34ch; margin: auto 0 0; padding: 2rem 0 0.5rem; font-size: 0.9375rem; text-wrap: balance; }
 
   /* Footer: where you are and the way to settings. */
   .app-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0 calc(0.75rem + env(safe-area-inset-bottom)); font-size: 0.9375rem; color: var(--tint-12); }
@@ -93,15 +89,16 @@ const STYLE = `
   .round-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
   /* A phone on its side: little height, so less air above the title and the
-     pollen in one row. The paint still fills the whole screen, cut-outs too. */
+     sentence on one line. The paint still fills the whole screen, cut-outs too. */
   @media (orientation: landscape) and (max-height: 32rem) {
     main { padding-top: calc(1.75rem + env(safe-area-inset-top)); }
     .title { max-width: 20ch; font-size: clamp(2rem, 11vh, 3rem); }
+    .say { max-width: none; padding-top: 1rem; }
     .app-footer { padding-top: 0.25rem; padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
   }
 
   /* Settings: the same painting as home, softened, with a serif title and
-     the pollen as chips you tap on and off, like the ones on the home screen. */
+     the pollen as chips you tap on and off. */
   .settings .wash { opacity: 0.55; }
   .settings main { padding-top: 0; }
   .nav-bar { display: flex; align-items: center; min-height: 2.75rem; padding-top: calc(0.75rem + env(safe-area-inset-top)); }
@@ -184,11 +181,10 @@ export function ForecastPage(
     today: Day | undefined;
     regions: { id: string; name: string }[];
     noPollenChosen: boolean;
-    listStyle: ListStyle;
   }>
 ) {
   return () => {
-    const { region, today, regions, noPollenChosen, listStyle } = handle.props;
+    const { region, today, regions, noPollenChosen } = handle.props;
     const pollen = today?.pollen ?? [];
     const mood = moodOf(today && !noPollenChosen ? pollen : []);
     const { level } = mood;
@@ -203,13 +199,6 @@ export function ForecastPage(
         backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}
       >
         {wash}
-        <nav class="compare" aria-label="Sammenlign pollenlister">
-          {LIST_STYLES.map((style, i) => (
-            <a key={style} href={`/?liste=${style}`} aria-current={style === listStyle ? "page" : undefined}>
-              {i + 1}
-            </a>
-          ))}
-        </nav>
         <main>
           {!today ? (
             <>
@@ -229,14 +218,13 @@ export function ForecastPage(
               <p class="visually-hidden">
                 {LEVELS[levelOf(pollen)]} pollenspredning i {region.name}, {formatDate(today.date)}.
               </p>
-              <PollenList pollen={pollen} style={listStyle} />
+              <p class="say">{sayPollen(pollen)}</p>
             </>
           )}
         </main>
 
         <footer class="app-footer">
           <form method="post" action={routes.saveRegion.href()}>
-            <input type="hidden" name="liste" value={listStyle} />
             <label class="place">
               <Icon name="mapPin" size={17} />
               <span class="visually-hidden">Område</span>
