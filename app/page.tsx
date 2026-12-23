@@ -5,6 +5,10 @@ import { colorProperties, hex, lightDark, type Hue } from "./colors.ts";
 import { LEVEL_HUES, levelOf, mix, moodOf, sayPollen, titleFor, washFor, type Mood } from "./look.ts";
 import { Icon } from "./icons.tsx";
 import { routes } from "./routes.ts";
+import type { Theme } from "./settings.ts";
+
+/** What light-dark() can't switch: how strongly and in which way the paint blends. */
+const DARK_WASH = `--wash-opacity: 0.6; --wash-blend: screen;`;
 
 const STYLE = `
   :root {
@@ -18,6 +22,8 @@ const STYLE = `
     --page: ${lightDark("sand", 4, 2)};
     --accent: var(--grass-9);
     --glass: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 8%));
+    --wash-opacity: 1;
+    --wash-blend: multiply;
     color-scheme: light dark;
     font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
     font-size: 1.0625rem;
@@ -25,6 +31,10 @@ const STYLE = `
     -webkit-font-smoothing: antialiased;
     accent-color: var(--accent);
   }
+  /* The system decides between light and dark, unless the visitor has. */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${DARK_WASH} } }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; ${DARK_WASH} }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   a { color: inherit; }
@@ -64,9 +74,8 @@ const STYLE = `
   }
 
   /* Watercolor: soft blobs in the day's level colors, multiplied onto paper. */
-  .wash { position: absolute; inset: 0; z-index: -2; filter: blur(40px); pointer-events: none; }
-  .blob { position: absolute; width: calc(var(--size) * 1%); aspect-ratio: 1; border-radius: 45% 55% 60% 40% / 50% 40% 60% 50%; mix-blend-mode: multiply; }
-  @media (prefers-color-scheme: dark) { .wash { opacity: 0.6; } .blob { mix-blend-mode: screen; } }
+  .wash { position: absolute; inset: 0; z-index: -2; opacity: var(--wash-opacity); filter: blur(40px); pointer-events: none; }
+  .blob { position: absolute; width: calc(var(--size) * 1%); aspect-ratio: 1; border-radius: 45% 55% 60% 40% / 50% 40% 60% 50%; mix-blend-mode: var(--wash-blend); }
 
   main { flex: 1; display: flex; flex-direction: column; padding-top: calc(4.5rem + env(safe-area-inset-top)); }
   main > p:not(.say) { margin: 1rem 0 0; }
@@ -114,6 +123,12 @@ const STYLE = `
   .tick svg { opacity: 0; transition: opacity 0.2s; }
   .chip:has(:checked) .tick { background: var(--tint-12); box-shadow: none; color: var(--paper); }
   .chip:has(:checked) .tick svg { opacity: 1; }
+  .choose + .choose { margin-top: 2rem; }
+  .segments { clear: both; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0.25rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+  .segment { display: grid; place-items: center; min-height: 2.75rem; border-radius: 999px; cursor: pointer; transition: background-color 0.2s; }
+  .segment:has(:checked) { background: var(--tint-12); color: var(--paper); }
+  .segment:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+  .segment:has(:checked:focus-visible) { outline-color: var(--tint-12); }
   .pill-button { margin-top: 1rem; padding: 0.6875rem 1.25rem; border: 0; border-radius: 999px; background: var(--tint-12); color: var(--paper); font: inherit; cursor: pointer; }
   .settings-foot { margin-top: auto; padding: 2.5rem 0 calc(var(--pad) + env(safe-area-inset-bottom)); font-size: 0.8125rem; color: var(--muted); }
   .settings-foot p { margin: 0.25rem 0 0; text-wrap: pretty; }
@@ -147,18 +162,23 @@ function Document(
     bodyStyle?: Record<string, string>;
     /** Status bar color in light and dark, for browsers that still read theme-color. */
     themeColor?: [light: string, dark: string];
+    /** The visitor's own choice of light or dark. */
+    theme?: Theme;
     backdrop?: RemixNode;
     children?: RemixNode;
   }>
 ) {
   return () => (
-    <html lang="nb">
+    <html lang="nb" data-theme={handle.props.theme}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>{handle.props.title}</title>
         <meta name="description" content="Daglig pollenvarsel for hele Norge" />
-        {handle.props.themeColor && (
+        {handle.props.themeColor && handle.props.theme && (
+          <meta name="theme-color" content={handle.props.themeColor[handle.props.theme === "light" ? 0 : 1]} />
+        )}
+        {handle.props.themeColor && !handle.props.theme && (
           <>
             <meta name="theme-color" media="(prefers-color-scheme: light)" content={handle.props.themeColor[0]} />
             <meta name="theme-color" media="(prefers-color-scheme: dark)" content={handle.props.themeColor[1]} />
@@ -181,6 +201,7 @@ export function ForecastPage(
     today: Day | undefined;
     regions: { id: string; name: string }[];
     noPollenChosen: boolean;
+    theme?: Theme;
   }>
 ) {
   return () => {
@@ -196,6 +217,7 @@ export function ForecastPage(
         bodyClass={`home painted level-${level}`}
         bodyStyle={moodStyle(mood)}
         themeColor={themeColor(mood)}
+        theme={handle.props.theme}
         backdrop={<div class="backdrop" aria-hidden="true">{wash}</div>}
       >
         {wash}
@@ -307,6 +329,12 @@ function Wash(handle: Handle<{ mood: Mood }>) {
   );
 }
 
+const THEME_CHOICES: { value: Theme | "system"; name: string }[] = [
+  { value: "light", name: "Lyst" },
+  { value: "dark", name: "Mørkt" },
+  { value: "system", name: "System" },
+];
+
 // With JavaScript each choice saves on change, and the save
 // button is hidden. Without JavaScript the button stays. After a save the page
 // is fetched again for its new colors, and the old painting fades into the new.
@@ -314,7 +342,12 @@ const ENHANCE_SETTINGS = `
   var latest = 0;
   document.addEventListener("change", async function (event) {
     var input = event.target;
-    if (!(input instanceof HTMLInputElement) || input.name !== "pollen" || !input.form) return;
+    if (!(input instanceof HTMLInputElement) || !input.form) return;
+    if (input.name !== "pollen" && input.name !== "theme") return;
+    if (input.name === "theme") {
+      if (input.value === "system") delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = input.value;
+    }
     var turn = ++latest;
     await fetch(input.form.action, { method: "POST", body: new FormData(input.form), redirect: "manual" });
     if (turn !== latest) return;
@@ -324,8 +357,11 @@ const ENHANCE_SETTINGS = `
     if (turn !== latest) return;
     document.body.className = next.body.className;
     document.body.style.cssText = next.body.style.cssText;
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (old) { old.remove(); });
+    next.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) { document.head.append(document.importNode(meta, true)); });
     var fresh = next.querySelectorAll(".wash");
     document.querySelectorAll(".wash:not(.leaving)").forEach(function (old, i) {
+      if (old.innerHTML === fresh[i].innerHTML) return;
       var wash = document.importNode(fresh[i], true);
       old.classList.add("leaving");
       old.after(wash);
@@ -335,13 +371,14 @@ const ENHANCE_SETTINGS = `
   });
 `;
 
-export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Mood }>) {
+export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; theme?: Theme; mood: Mood }>) {
   return () => (
     <Document
       title="Innstillinger – Pollenvarsel"
       bodyClass={`settings painted level-${handle.props.mood.level}`}
       bodyStyle={moodStyle(handle.props.mood)}
       themeColor={themeColor(handle.props.mood)}
+      theme={handle.props.theme}
       backdrop={
         <div class="backdrop" aria-hidden="true">
           <Wash mood={handle.props.mood} />
@@ -380,6 +417,23 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Moo
               ))}
             </ul>
           </fieldset>
+          <fieldset class="choose">
+            <legend class="lede">Lyst eller mørkt? System følger enheten din.</legend>
+            <div class="segments">
+              {THEME_CHOICES.map(({ value, name }) => (
+                <label key={value} class="segment">
+                  <input
+                    type="radio"
+                    class="visually-hidden"
+                    name="theme"
+                    value={value}
+                    checked={value === (handle.props.theme ?? "system")}
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div class="save">
             <button type="submit" class="pill-button">
               Lagre
@@ -391,7 +445,7 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Moo
             <button type="submit" class="link-button">
               Nullstill innstillingene
             </button>
-            <p>Viser alle pollentyper og finner området ditt på nytt.</p>
+            <p>Viser alle pollentyper, finner området ditt på nytt og følger enhetens utseende.</p>
           </form>
           <p>
             Pollenvarsel fra <a href="https://www.naaf.no/pollenvarsel">Norges Astma- og Allergiforbund</a> på vegne av
@@ -404,9 +458,9 @@ export function SettingsPage(handle: Handle<{ pollen: NaafPollenKey[]; mood: Moo
   );
 }
 
-export function ErrorPage() {
+export function ErrorPage(handle: Handle<{ theme?: Theme }>) {
   return () => (
-    <Document title="Pollenvarsel">
+    <Document title="Pollenvarsel" theme={handle.props.theme}>
       <main>
         <h1 class="title">Noe kom på tverke</h1>
         <p>Vi fikk ikke hentet pollenvarselet.</p>

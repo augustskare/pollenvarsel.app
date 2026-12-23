@@ -7,7 +7,7 @@ import { findRegionId, resolveRegion } from "./location.ts";
 import { moodOf } from "./look.ts";
 import { ErrorPage, ForecastPage, SettingsPage } from "./page.tsx";
 import { routes } from "./routes.ts";
-import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "./settings.ts";
+import { clearSettingsCookie, parsePollen, parseTheme, readSettings, settingsCookie } from "./settings.ts";
 import { getForecast, type Env } from "./source.ts";
 
 /** Cloudflare's request.cf, the parts we use. */
@@ -42,12 +42,13 @@ export function createApp(env: Env) {
           today={today && { ...today, pollen, description: describe(pollen) }}
           regions={REGIONS}
           noPollenChosen={settings.pollen.length === 0}
+          theme={settings.theme}
         />,
         { headers: NO_STORE }
       );
     } catch (error) {
       console.error(error);
-      return context.render(<ErrorPage />, { status: 502, headers: NO_STORE });
+      return context.render(<ErrorPage theme={settings.theme} />, { status: 502, headers: NO_STORE });
     }
   });
 
@@ -74,7 +75,9 @@ export function createApp(env: Env) {
     } catch (error) {
       console.error(error);
     }
-    return context.render(<SettingsPage pollen={settings.pollen} mood={mood} />, { headers: NO_STORE });
+    return context.render(<SettingsPage pollen={settings.pollen} theme={settings.theme} mood={mood} />, {
+      headers: NO_STORE,
+    });
   });
 
   router.post(routes.saveSettings, async ({ request }) => {
@@ -84,12 +87,16 @@ export function createApp(env: Env) {
     const response = redirect(routes.home.href(), 303);
     response.headers.append(
       "Set-Cookie",
-      settingsCookie({ ...settings, pollen: parsePollen(form.getAll("pollen")) })
+      settingsCookie({
+        ...settings,
+        pollen: parsePollen(form.getAll("pollen")),
+        theme: parseTheme(form.get("theme")),
+      })
     );
     return response;
   });
 
-  // Forgets the chosen region and pollen types, back to the defaults.
+  // Forgets the chosen region, pollen types and theme, back to the defaults.
   router.post(routes.resetSettings, () => {
     const response = redirect(routes.home.href(), 303);
     response.headers.append("Set-Cookie", clearSettingsCookie());

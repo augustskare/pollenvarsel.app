@@ -2,14 +2,14 @@
 
 ![Screenshot of pollenvarsel](misc/screenshot.png)
 
-Daily pollen forecast for Norway, using data from Norges Astma- og Allergiforbund (NAAF). One page that shows today's forecast for where you are, with a region picker at the bottom and a settings page for which pollen types to show.
+Daily pollen forecast for Norway, using data from Norges Astma- og Allergiforbund (NAAF). One page that shows today's forecast for where you are, with a region picker at the bottom and a settings page for which pollen types to show and light or dark mode.
 
 Built with [Remix 3](https://remix.run) and runs on Cloudflare Workers.
 
 ## How it works
 
 - **Location**: the region is picked in this order: one you chose on the page, Cloudflare's IP-based location (`request.cf`), then Østlandet med Oslo. See `app/location.ts`.
-- **Settings**: a chosen region and the pollen types to show (all by default, set on `/innstillinger`) are kept together in one `settings` cookie. Nothing is stored until you change something. See `app/settings.ts`.
+- **Settings**: a chosen region, the pollen types to show (all by default) and light or dark mode (the system's by default), the last two set on `/innstillinger`, are kept together in one `settings` cookie. Nothing is stored until you change something. See `app/settings.ts`.
 - **Data**: NAAF's forecast page, [pollenvarsel.naaf.no/charts/forecast](https://pollenvarsel.naaf.no/charts/forecast), is a Next.js page with the forecast embedded as JSON in `<script id="__NEXT_DATA__">`. `app/naaf.ts` scrapes that page and is the only code that knows NAAF's shape.
 - **Mock**: for now the app only reads mock data. `mock/page.mjs` returns the same HTML page NAAF serves, with made-up forecasts. The Worker answers it in-process, so a deployed Worker needs nothing else. Using NAAF's real page is planned for later, after asking NAAF.
 

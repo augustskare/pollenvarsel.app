@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { POLLEN_TYPES } from "../app/naaf.ts";
-import { clearSettingsCookie, parsePollen, readSettings, settingsCookie } from "../app/settings.ts";
+import { clearSettingsCookie, parsePollen, parseTheme, readSettings, settingsCookie } from "../app/settings.ts";
 
 const ALL = POLLEN_TYPES.map((p) => p.id);
 
@@ -31,6 +31,15 @@ test("a region alone keeps every pollen type", () => {
 test("turning every type off is remembered", () => {
   const cookie = settingsCookie({ pollen: [] });
   assert.deepEqual(readSettings(sentBack(cookie)), { pollen: [] });
+});
+
+test("light or dark is remembered, and system stores nothing", () => {
+  const cookie = settingsCookie({ pollen: ALL, theme: "dark" });
+  assert.deepEqual(readSettings(sentBack(cookie)), { pollen: ALL, theme: "dark" });
+  assert.equal(parseTheme("light"), "light");
+  assert.equal(parseTheme("system"), undefined);
+  assert.equal(parseTheme(null), undefined);
+  assert.deepEqual(readSettings(`settings=${encodeURIComponent("theme=pink")}`), { pollen: ALL });
 });
 
 test("unknown values are dropped and pollen keeps season order", () => {
