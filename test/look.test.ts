@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { LEVELS, POLLEN_TYPES, type Pollen } from "../app/naaf.ts";
-import { levelOf, moodOf, ringSegments, titleFor, washFor } from "../app/look.ts";
+import { levelOf, listOf, moodOf, sayPollen, splitQuiet, titleFor, washFor } from "../app/look.ts";
 
 function day(levels: Partial<Record<string, number>>): Pollen[] {
   return POLLEN_TYPES.map((t) => {
@@ -52,6 +52,16 @@ test("between two steps the paint is mixed", () => {
   assert.ok(mixed.some((b) => b.color.includes("color-mix")));
 });
 
-test("a ring has four segments", () => {
-  assert.equal(ringSegments().length, 4);
+test("active pollen come worst first, quiet ones apart", () => {
+  const { active, quiet } = splitQuiet(day({ or: 1, salix: 2, bjork: 4 }));
+  assert.deepEqual(active.map((p) => p.id), ["bjork", "salix", "or"]);
+  assert.equal(listOf(quiet, "eller"), "hassel, gress eller burot");
+  assert.equal(listOf(quiet.slice(0, 1), "eller"), "hassel");
+});
+
+test("the day can be said in one sentence", () => {
+  assert.equal(sayPollen(day({ or: 1, salix: 2, bjork: 4 })), "Ekstremt mye bjørk, en del salix og litt or i lufta.");
+  assert.equal(sayPollen(day({ or: 1, salix: 1 })), "Litt or og salix i lufta.");
+  assert.equal(sayPollen(day({})), "Ingen av pollentypene dine sprer seg i dag.");
+  assert.equal(sayPollen(day({}).slice(0, 2)), "Ingen spredning fra hassel eller or.");
 });

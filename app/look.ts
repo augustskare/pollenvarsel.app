@@ -1,5 +1,5 @@
-// How a day looks: the title, the watercolor wash behind it and the small
-// rings for each pollen type. Color always means how bad the day is, never
+// How a day looks: the title, the watercolor wash behind it and the words
+// for each pollen type. Color always means how bad the day is, never
 // which pollen it is.
 // Plain data, no markup, so it can be tested.
 
@@ -53,12 +53,13 @@ export function moodOf(pollen: Pollen[]): Mood {
   return { score, color, level: clampLevel(color) };
 }
 
+// Never blame the trees: on a grass or mugwort day they are innocent.
 const TITLES = [
   ["Fri luft", "Pust helt ned i magen", "Ingenting å nyse av"],
-  ["Bare et lite pust av noe", "Det kiler så vidt", "Lufta har litt å si"],
-  ["Ha lommetørkleet klart", "Naturen har våknet", "Nesa merker det"],
-  ["Trærne er i full gang", "Lukk vinduet, kanskje", "Atsjo-vær"],
-  ["Lufta er tykk av det", "En dag for innesyssel", "Trærne har gått amok"],
+  ["Bare et lite pust av noe", "Det kiler så vidt", "Nesten ikke et nys"],
+  ["Ha lommetørkleet klart", "Et nys eller to", "Nesa merker det"],
+  ["Hold vinduet lukket", "Nesa får kjørt seg", "Atsjo-vær"],
+  ["Lufta er tykk av det", "En dag for innesyssel", "Naturen har gått amok"],
 ];
 
 /** A short title for the day's level. The same all day, another tomorrow. */
@@ -130,15 +131,35 @@ export function washFor(mood: Mood): Blob[] {
   });
 }
 
-/** SVG path data for the four ring segments, with gaps between them. */
-export function ringSegments(radius = 18, gap = 16): string[] {
-  return [0, 1, 2, 3].map((i) => {
-    const start = -90 + i * 90 + gap / 2;
-    const end = start + 90 - gap;
-    const point = (deg: number) => {
-      const rad = (deg * Math.PI) / 180;
-      return `${(radius * Math.cos(rad)).toFixed(2)} ${(radius * Math.sin(rad)).toFixed(2)}`;
-    };
-    return `M ${point(start)} A ${radius} ${radius} 0 0 1 ${point(end)}`;
+/** The pollen in the air, worst first, and the types with none. */
+export function splitQuiet(pollen: Pollen[]): { active: Pollen[]; quiet: Pollen[] } {
+  return {
+    active: pollen.filter((p) => p.distribution > 0).sort((a, b) => b.distribution - a.distribution),
+    quiet: pollen.filter((p) => p.distribution === 0),
+  };
+}
+
+/** "hassel, gress eller burot" */
+export function listOf(pollen: Pollen[], word: "og" | "eller"): string {
+  const names = pollen.map((p) => p.name.toLowerCase());
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
+}
+
+const AMOUNTS = ["ingen", "litt", "en del", "mye", "ekstremt mye"];
+
+/** The day in one sentence: "Ekstremt mye bjørk, en del salix og litt or i lufta." */
+export function sayPollen(pollen: Pollen[]): string {
+  const { active, quiet } = splitQuiet(pollen);
+  if (!active.length) {
+    return quiet.length > 2
+      ? "Ingen av pollentypene dine sprer seg i dag."
+      : `Ingen spredning fra ${listOf(quiet, "eller")}.`;
+  }
+  const levels = [...new Set(active.map((p) => p.distribution))];
+  const parts = levels.map((level) => {
+    const same = active.filter((p) => p.distribution === level);
+    return `${AMOUNTS[level]} ${listOf(same, "og")}`;
   });
+  const said = parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(", ")} og ${parts.at(-1)}`;
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)} i lufta.`;
 }
